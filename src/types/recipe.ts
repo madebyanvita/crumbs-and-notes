@@ -1,0 +1,111 @@
+import { z } from 'zod'
+
+/**
+ * Crumbs & Notes data model.
+ *
+ * Schemas double as runtime validators for anything read back from
+ * localStorage (and, in later phases, AI output and share links).
+ */
+
+export const ILLUSTRATIONS = [
+  'butter-chicken',
+  'dal',
+  'pancakes',
+  'brownies',
+  'chickpea-salad',
+  'mushroom-pasta',
+  'sprig',
+] as const
+
+export const IllustrationNameSchema = z.enum(ILLUSTRATIONS)
+export type IllustrationName = z.infer<typeof IllustrationNameSchema>
+
+/** A recipe's picture: a bundled illustration or a photo kept in IndexedDB. */
+export const RecipeImageSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('illustration'), name: IllustrationNameSchema }),
+  z.object({ kind: z.literal('upload'), key: z.string().min(1), alt: z.string().nullable() }),
+])
+export type RecipeImage = z.infer<typeof RecipeImageSchema>
+
+export const IngredientSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  /** Numeric amount when the recipe gives one; null for vague amounts. */
+  quantity: z.number().positive().finite().nullable(),
+  /**
+   * The amount exactly as written when it is not a plain number,
+   * e.g. "a pinch", "to taste", "2–3". Never scaled.
+   */
+  quantityText: z.string().nullable(),
+  unit: z.string().nullable(),
+  preparationNote: z.string().nullable(),
+})
+export type Ingredient = z.infer<typeof IngredientSchema>
+
+export const InstructionSchema = z.object({
+  id: z.string().min(1),
+  text: z.string(),
+})
+export type Instruction = z.infer<typeof InstructionSchema>
+
+export const CREATED_BY = ['sample', 'user', 'ai', 'shared'] as const
+export const IMPORT_METHODS = ['sample', 'manual', 'text', 'url', 'image', 'ai', 'shared'] as const
+
+export const RecipeSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  /** Short introduction or story shown at the top of the page. */
+  description: z.string().nullable(),
+  categoryId: z.string().nullable(),
+  /** Tag ids */
+  tags: z.array(z.string()),
+  ingredients: z.array(IngredientSchema),
+  instructions: z.array(InstructionSchema),
+  /** Minutes */
+  prepTime: z.number().int().nonnegative().nullable(),
+  /** Minutes */
+  cookTime: z.number().int().nonnegative().nullable(),
+  servings: z.number().int().positive().nullable(),
+  image: RecipeImageSchema.nullable(),
+  /** IndexedDB key of the original imported screenshot/photo (Phase 2). */
+  originalImage: z.string().nullable(),
+  sourceUrl: z.string().nullable(),
+  /** The user's own words: memories, tweaks, who taught them. */
+  personalNote: z.string().nullable(),
+  isFavourite: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  createdBy: z.enum(CREATED_BY),
+  importMethod: z.enum(IMPORT_METHODS),
+})
+export type Recipe = z.infer<typeof RecipeSchema>
+
+export const CategorySchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+})
+export type Category = z.infer<typeof CategorySchema>
+
+export const TagSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+})
+export type Tag = z.infer<typeof TagSchema>
+
+export const PreferencesSchema = z.object({
+  /** Shown on the cover as "<name>'s Recipe Diary". Empty → "My Recipe Diary". */
+  diaryOwner: z.string(),
+  storageNoticeDismissed: z.boolean(),
+})
+export type Preferences = z.infer<typeof PreferencesSchema>
+
+export const DIARY_SCHEMA_VERSION = 1
+
+export const DiaryStateSchema = z.object({
+  version: z.literal(DIARY_SCHEMA_VERSION),
+  recipes: z.array(RecipeSchema),
+  categories: z.array(CategorySchema),
+  tags: z.array(TagSchema),
+  preferences: PreferencesSchema,
+})
+export type DiaryState = z.infer<typeof DiaryStateSchema>

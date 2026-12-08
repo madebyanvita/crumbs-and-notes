@@ -1,0 +1,70 @@
+# Crumbs & Notes
+
+**Your personal recipe diary.** A warm, scrapbook-style recipe diary for the recipes you collect from family notebooks, friends, food blogs and screenshots, along with the stories and notes that make them yours.
+
+> Some recipes are more than instructions. They’re memories.
+
+This is a personal portfolio project, built in phases.
+
+## What works today (Phase 1)
+
+| Area | Status |
+| --- | --- |
+| Diary cover with your name on it | ✅ Live |
+| Recipe library: search (titles, ingredients, notes, tags), category tabs, multi-tag filters, favourites, sorting | ✅ Live |
+| Recipe pages: journal-style spread, tick off ingredients and steps, serving-size scaling | ✅ Live |
+| Write and edit recipes: ingredient rows, reorderable steps, inline tag creation, photo upload | ✅ Live |
+| Categories & tags: add, rename, remove (removing a category never deletes recipes) | ✅ Live |
+| Six illustrative sample recipes, reset demo | ✅ Live |
+| Import from text, links, photos and screenshots | Phase 2 |
+| Kitchen Companion (dinner planning with real tool use) and shopping lists | Phase 3 (placeholder pages only) |
+| Share links | Phase 4 (button shown disabled) |
+
+Nothing in the app is simulated. Features that aren’t built yet are clearly labelled as coming soon.
+
+### Details worth knowing
+
+- **Scaling never changes the saved recipe.** Numeric amounts scale; metric weights round sensibly (277.5 g → 280 g); vague amounts like “a pinch” or “to taste” are kept as written and labelled.
+- **Saves are honest.** Every change is written to storage before the UI updates. If the browser refuses (full, private mode), you see a “Not saved” message instead of a false success.
+- **Unreadable stored data is backed up, not discarded**, before the samples are restored.
+- **Sample recipes are illustrative.** Their notes show how a diary page could read; they’re labelled “Sample” and aren’t claims about anyone’s family.
+
+## Where data lives
+
+Everything is stored **in the current browser only**:
+
+- Recipes, categories, tags, favourites and preferences → `localStorage`
+- Uploaded photos → `IndexedDB`
+
+There are no accounts and nothing syncs between devices. Clearing site data erases the diary.
+
+## Running locally
+
+Requires Node 20+.
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # unit tests for scaling, search, storage and diary rules
+npm run build    # type-check + production build
+npm run lint
+```
+
+## Tech
+
+React 19 · TypeScript · Vite · Tailwind CSS v4 · React Router · Zod · Lucide icons · self-hosted fonts (Caveat, Lora, DM Sans) via Fontsource. Deployed on Vercel.
+
+```
+src/
+  types/recipe.ts        Typed data model + Zod validation schemas
+  data/seed.ts           Default categories, starter tags, sample recipes
+  lib/                   Pure logic: quantity parsing, scaling, search, storage, IndexedDB images
+  state/                 Diary reducer (pure, tested) + React context that persists each change
+  components/            Layout/nav, recipe cards, illustrations, dialogs, toasts
+  pages/                 Cover, Library/Favourites, Categories, Recipe, Editor, Add, Settings
+api/                     Vercel serverless functions (from Phase 2)
+```
+
+## Environment variables
+
+Phase 1 needs none. From Phase 2, AI requests run server-side and need `ANTHROPIC_API_KEY`, set in **Vercel → Project → Settings → Environment Variables** and in a local `.env` (git-ignored). See `.env.example`. Keys are never sent to the browser.
