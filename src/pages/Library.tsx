@@ -5,11 +5,12 @@ import { useDiary } from '../state/DiaryContext'
 import { ALL, filterRecipes, UNCATEGORIZED, type SortOrder } from '../lib/search'
 import { sectionTone, UNFILED_TONE } from '../lib/sections'
 import { pageNumbers } from '../lib/pages'
-import { RecipeCard, type CardLayout } from '../components/RecipeCard'
+import { RecipeCard } from '../components/RecipeCard'
 import { EmptyState } from '../components/EmptyState'
 import { PageHeading } from '../components/PageHeading'
 import { BOOK_PATH } from '../lib/book'
 import { Botanical } from '../components/art/Botanical'
+import { arrange } from '../lib/collection'
 
 const SORTS: { value: SortOrder; label: string }[] = [
   { value: 'recent', label: 'most recently touched' },
@@ -17,22 +18,7 @@ const SORTS: { value: SortOrder; label: string }[] = [
   { value: 'quickest', label: 'quickest to make' },
 ]
 
-/**
- * The collection repeats a seven-page rhythm on wide screens:
- *   [ spread ······· | specimen ···· ]
- *   [ index ···· | index ···· | index ···· ]
- *   [ specimen ···· | spread ······· ]
- * On tablets the same sequence pairs up with no gaps; on phones it is one column.
- */
-const RHYTHM: { layout: CardLayout; span: string; tilt: number }[] = [
-  { layout: 'spread', span: 'md:col-span-2 lg:col-span-7', tilt: -0.5 },
-  { layout: 'specimen', span: 'lg:col-span-5', tilt: 0.6 },
-  { layout: 'index', span: 'lg:col-span-4', tilt: -0.4 },
-  { layout: 'index', span: 'lg:col-span-4', tilt: 0.5 },
-  { layout: 'index', span: 'lg:col-span-4', tilt: -0.2 },
-  { layout: 'specimen', span: 'lg:col-span-5', tilt: -0.6 },
-  { layout: 'spread', span: 'lg:col-span-7', tilt: 0.4 },
-]
+const SPAN = { 4: 'lg:col-span-4', 5: 'lg:col-span-5', 7: 'lg:col-span-7', 8: 'lg:col-span-8' } as const
 
 /** The searchable recipe collection. Also renders the Favourites page. */
 export function Library({ mode }: { mode: 'all' | 'favourites' }) {
@@ -72,13 +58,14 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
   const showStorageNotice = mode === 'all' && !state.preferences.storageNoticeDismissed
   const countIn = (id: string) => scope.filter((r) => r.categoryId === id).length
   const pages = pageNumbers(state.recipes, state.categories)
+  const layout = arrange(results)
   const begun = state.recipes.length > 0 ? state.recipes.reduce((a, r) => (r.createdAt < a ? r.createdAt : a), state.recipes[0].createdAt) : null
 
   const clearAll = () => setParams(new URLSearchParams(), { replace: true })
 
   return (
     <div>
-      <div className="relative">
+      <div className="relative [overflow-x:clip] [overflow-clip-margin:1.5rem]">
         <Botanical
           name={mode === 'favourites' ? 'cosmos' : 'fern'}
           className="pointer-events-none absolute -top-6 right-0 hidden h-48 w-auto rotate-[24deg] opacity-90 md:block lg:right-6"
@@ -296,20 +283,18 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
           <>
             <ul className="grid gap-x-7 gap-y-9 md:grid-cols-2 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-11">
               {results.map((recipe, index) => {
-                const beat = RHYTHM[index % RHYTHM.length]
                 return (
-                  <li key={recipe.id} className={beat.span}>
+                  <li key={recipe.id} className={SPAN[layout.spans[index]]}>
                     <RecipeCard
                       recipe={recipe}
-                      layout={beat.layout}
-                      tilt={beat.tilt}
+                      index={index}
                       pageNumber={pages.get(recipe.id)}
                       categoryName={recipe.categoryId ? (categoryNames.get(recipe.categoryId) ?? null) : null}
                     />
                   </li>
                 )
               })}
-              {mode === 'all' && !hasFilters && <BlankPage after={results.length} />}
+              {mode === 'all' && !hasFilters && <BlankPage spare={layout.spare} oddCount={results.length % 2 === 1} />}
             </ul>
             {mode === 'all' && !hasFilters && (
               <p className="mt-14 flex items-center justify-center gap-4 text-center md:hidden">
@@ -362,14 +347,11 @@ function DividerTab({
  * When the last row of the collection has room left, a blank page fills it,
  * so the diary always looks like it has space to grow.
  */
-function BlankPage({ after }: { after: number }) {
-  const last = (after - 1) % RHYTHM.length
-  const lgSpan = ({ 0: 5, 2: 8, 3: 4, 5: 7 } as Record<number, number>)[last] ?? 0
-  const mdGap = last % 2 === 1
-  if (!lgSpan && !mdGap) return null
-  const lgClass = lgSpan ? `lg:block ${{ 4: 'lg:col-span-4', 5: 'lg:col-span-5', 7: 'lg:col-span-7', 8: 'lg:col-span-8' }[lgSpan]}` : 'lg:hidden'
+function BlankPage({ spare, oddCount }: { spare: number; oddCount: boolean }) {
+  if (!spare && !oddCount) return null
+  const lgClass = spare ? `lg:block ${SPAN[spare as keyof typeof SPAN]}` : 'lg:hidden'
   return (
-    <li className={`hidden ${mdGap ? 'md:block' : ''} ${lgClass}`}>
+    <li className={`hidden ${oddCount ? 'md:block' : ''} ${lgClass}`}>
       <Link
         to="/add"
         className="group flex h-full min-h-56 flex-col items-center justify-center rounded-[3px] border border-dashed border-ink/30 bg-page/40 px-6 py-10 text-center transition-colors hover:border-ink/55 hover:bg-page/70"

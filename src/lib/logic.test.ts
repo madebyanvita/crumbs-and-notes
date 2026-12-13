@@ -262,3 +262,33 @@ describe('sample wording', () => {
     expect(refreshSampleWording(createSeedState())).toEqual(createSeedState())
   })
 })
+
+describe('recipe compositions', () => {
+  it('picks a composition from what the recipe has, and never invents a source', async () => {
+    const { composition, attribution } = await import('./composition')
+    const [chicken, , , brownies, salad] = createSeedState().recipes
+    expect(composition(chicken)).toBe('illustrated') // a painted plate
+    expect(composition(brownies)).toBe('clipping') // a pen sketch
+    expect(composition(salad)).toBe('note') // an ingredient study
+    expect(composition({ ...chicken, image: null })).toBe('note')
+    expect(composition({ ...chicken, sourceUrl: 'https://www.example.com/x' })).toBe('clipping')
+    expect(attribution(chicken).text).toMatch(/sample/i)
+    expect(attribution({ ...chicken, sourceUrl: 'https://www.example.com/x' })).toEqual({ text: 'From example.com', href: 'https://www.example.com/x' })
+    expect(attribution({ ...chicken, sourceUrl: 'javascript:alert(1)', createdBy: 'user' }).href).toBeNull()
+    expect(attribution({ ...chicken, createdBy: 'user', createdAt: '2026-03-04T10:00:00.000Z' }).text).toBe('Kept since March 2026')
+  })
+
+  it('arranges the collection in full rows and only gives wide slots to recipes with a picture and words', async () => {
+    const { arrange } = await import('./collection')
+    const { createTestDiary } = await import('../data/testDiary')
+    const { recipes } = await createTestDiary()
+    const { spans, spare } = arrange(recipes)
+    expect(spans).toHaveLength(recipes.length)
+    spans.forEach((span, i) => {
+      if (span === 7) expect(recipes[i].image !== null && Boolean(recipes[i].description || recipes[i].personalNote)).toBe(true)
+    })
+    const total = spans.reduce((a, b) => a + b, 0) + spare
+    expect(total % 12).toBe(0)
+    expect(arrange([])).toEqual({ spans: [], spare: 0 })
+  })
+})

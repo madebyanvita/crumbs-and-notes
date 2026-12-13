@@ -2,125 +2,127 @@ import { Link } from 'react-router-dom'
 import type { Recipe } from '../types/recipe'
 import { formatMinutes, totalTime } from '../lib/time'
 import { sectionTone } from '../lib/sections'
-import { RecipeImage } from './RecipeImage'
-import { imageKind } from '../lib/artwork'
+import { composition } from '../lib/composition'
+import { noteProvenance } from '../lib/provenance'
 import { FavouriteButton } from './FavouriteButton'
 import { SampleBadge } from './SampleBadge'
-import { Botanical } from './art/Botanical'
+import { Clipping, FactsLabel, FactsLine, IngredientStudy, PersonalNote, Plate, SourceLine } from './recipe/RecipeParts'
+
+type Props = {
+  recipe: Recipe
+  categoryName: string | null
+  /** Position in the collection, used to vary tilt and placement. */
+  index: number
+  pageNumber?: number
+}
 
 /**
- * A recipe as it appears in the diary collection. Three page layouts
- * give the collection rhythm without losing consistency:
- *  - spread:  a wide page, picture beside the words
- *  - specimen: a tall page with a herbarium label
- *  - index:   a compact index card with a small picture in the corner
+ * A recipe as it appears in the "Every page" collection, in one of the three
+ * compositions (illustrated, clipping, note; see lib/composition). Each adapts
+ * to its slot: wide slots set picture and words side by side, narrow ones stack.
+ * Every card has the same category line, title, facts, heart and link.
  */
-export type CardLayout = 'spread' | 'specimen' | 'index'
-
-type Props = { recipe: Recipe; categoryName: string | null; layout: CardLayout; tilt?: number; pageNumber?: number }
-
-export function RecipeCard({ recipe, categoryName, layout, tilt = 0, pageNumber }: Props) {
-  const time = formatMinutes(totalTime(recipe.prepTime, recipe.cookTime))
+export function RecipeCard({ recipe, categoryName, index, pageNumber }: Props) {
+  const layout = composition(recipe)
   const tone = sectionTone(recipe.categoryId)
-  const kind = imageKind(recipe.image)
-  const isPhoto = kind === 'photo'
+  const flip = index % 2 === 1
+  const tilt = [-0.5, 0.6, -0.3, 0.45, -0.6, 0.3, 0.5][index % 7]
 
   const section = (
-    <span className="flex items-center gap-2">
+    <span className="flex flex-wrap items-center gap-2 pr-10">
       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: tone.edge }} aria-hidden />
       <span className="eyebrow !text-[0.64rem]">{categoryName ?? 'Uncategorized'}</span>
       {recipe.createdBy === 'sample' && <SampleBadge />}
     </span>
   )
-
-  const facts = (time || recipe.servings) && (
-    <span className="flex flex-wrap gap-x-4 gap-y-1 text-[0.8rem] text-ink-soft">
-      {time && <span>{time}</span>}
-      {recipe.servings && <span>Serves {recipe.servings}</span>}
-    </span>
-  )
+  const title = (size: string) => <span className={`handwritten block leading-[1.2] break-words text-ink ${size}`}>{recipe.title}</span>
+  const description = (lines: string) =>
+    recipe.description && <span className={`mt-2 block font-serif text-[1.08rem] leading-snug text-ink-soft italic ${lines}`}>{recipe.description}</span>
 
   let body: React.ReactNode
-  if (layout === 'spread') {
+  if (layout === 'illustrated') {
     body = (
-      <span className="grid h-full gap-5 p-5 @xl:grid-cols-[1.1fr_1fr] @xl:gap-7 @xl:p-7">
-        <span className="flex items-center justify-center">
-          {isPhoto ? (
-            <RecipeImage image={recipe.image} title={recipe.title} variant="mounted" tilt="-rotate-[1.5deg]" className="aspect-[4/3] w-[94%]" />
-          ) : (
-            <span className="relative block aspect-[4/3] w-full">
-              <Wash tone={tone.wash} />
-              <RecipeImage image={recipe.image} title={recipe.title} className="relative h-full w-full scale-110" />
-            </span>
-          )}
+      <span className="grid h-full gap-5 p-5 sm:p-6 @xl:grid-cols-[1.1fr_1fr] @xl:items-center @xl:gap-8 @xl:p-8">
+        <span className={`flex items-center justify-center ${flip ? '@xl:order-2' : ''}`}>
+          <Plate recipe={recipe} tilt={tilt} className="w-full max-w-[26rem]" />
         </span>
-        <span className="flex flex-col justify-center">
+        <span className="flex flex-col">
           {section}
-          <span className="handwritten mt-3 block text-[2rem] leading-[1.2] text-ink @xl:text-[2.3rem]">{recipe.title}</span>
-          {recipe.description && <span className="mt-3 block font-serif text-[1.15rem] leading-snug text-ink-soft italic">{recipe.description}</span>}
-          {recipe.personalNote && (
-            <span className="mt-4 block border-l-2 pl-3 text-sm leading-relaxed text-ink-soft" style={{ borderColor: tone.edge }}>
-              <span className="line-clamp-2">{recipe.personalNote}</span>
-            </span>
-          )}
-          <span className="mt-5 block">{facts}</span>
+          {title('mt-3 text-[1.8rem] @xl:text-[2.4rem]')}
+          {description('line-clamp-3')}
+          <FactsLabel recipe={recipe} className="mt-4" />
+          <PersonalNote recipe={recipe} variant="slip" lines={2} className="mt-4 hidden @xl:block" />
         </span>
       </span>
     )
-  } else if (layout === 'specimen') {
+  } else if (layout === 'clipping') {
     body = (
-      <span className="flex h-full flex-col p-5 sm:p-6">
-        <span className="flex flex-1 items-center justify-center py-2">
-          {isPhoto ? (
-            <RecipeImage image={recipe.image} title={recipe.title} variant="mounted" tilt="rotate-[1.2deg]" className="aspect-[4/5] w-[86%]" />
-          ) : (
-            <span className="relative block aspect-[4/3] w-full">
-              <Wash tone={tone.wash} />
-              <RecipeImage image={recipe.image} title={recipe.title} className="relative h-full w-full scale-105" />
-            </span>
-          )}
+      <span className="grid h-full gap-x-8 gap-y-4 p-5 sm:p-6 @xl:grid-cols-[1fr_1fr] @xl:items-center @xl:p-8">
+        <span className="block px-3 pt-4 @xl:px-2">
+          <Clipping recipe={recipe} tilt={flip ? 1.6 : -1.6} className="mx-auto w-[min(100%,22rem)]" />
+          <SourceLine recipe={recipe} plain className="mt-4 text-center @xl:text-left" />
         </span>
-        <span className="specimen-label mt-4 block">
-          <span className="flex items-start justify-between gap-3">
-            <span className="label-caps text-ink-soft">{pageNumber ? `Page ${pageNumber}` : 'Recipe'}</span>
-            {recipe.createdBy === 'sample' && <SampleBadge />}
-          </span>
-          <span className="handwritten mt-2 block text-[1.75rem] leading-[1.2] text-ink">{recipe.title}</span>
-          <span className="mt-3 grid grid-cols-3 gap-2 border-t border-ink/20 pt-2 text-[0.78rem]">
-            <LabelField label="Category" value={categoryName ?? 'Uncategorized'} />
-            <LabelField label="Serves" value={recipe.servings ? String(recipe.servings) : '—'} />
-            <LabelField label="Time" value={time ?? '—'} />
-          </span>
+        <span className="flex flex-col">
+          {section}
+          {title('mt-3 text-[1.8rem] @xl:text-[2.3rem]')}
+          {description('line-clamp-2')}
+          <PersonalNote recipe={recipe} variant="margin" lines={3} className="mt-4" />
+          <FactsLine recipe={recipe} className="mt-auto pt-4" />
         </span>
       </span>
     )
   } else {
-    body = (
-      <span className="relative flex h-full flex-col p-5 pr-5 sm:p-6">
-        <span className="flex items-start justify-between gap-3 pr-10">{section}</span>
-        <span className="mt-3 flex items-start gap-4">
-          <span className="min-w-0 flex-1">
-            <span className="handwritten block text-[1.65rem] leading-[1.25] text-ink">{recipe.title}</span>
-            {(recipe.description ?? recipe.personalNote) && (
-              <span className="mt-2 line-clamp-3 block text-sm leading-relaxed text-ink-soft">{recipe.description ?? recipe.personalNote}</span>
-            )}
-          </span>
-          <RecipeImage image={recipe.image} title={recipe.title} variant={isPhoto ? 'mounted' : 'bare'} className="mt-1 aspect-square w-28 shrink-0 sm:w-32" />
+    const needed = recipe.ingredients.map((i) => i.name.trim()).filter(Boolean)
+    const provenance = noteProvenance(recipe)
+    const shoppingList = needed.length > 0 && (
+      <>
+        <span className="label-caps block text-ink-soft">You’ll need</span>
+        <span className="mt-1 line-clamp-3 block text-[0.92rem] leading-relaxed text-ink">
+          {needed.slice(0, 10).join(' · ')}
+          {needed.length > 10 && <span className="text-ink-soft"> and {needed.length - 10} more</span>}
         </span>
-        <span className="mt-auto flex items-end justify-between gap-3 pt-5">
-          {facts || <span />}
-          <Botanical name={tone.emblem} className="-mr-1 -mb-2 h-10 w-auto opacity-80" />
+      </>
+    )
+    body = (
+      <span className="grid h-full gap-x-8 p-5 sm:p-6 @xl:grid-cols-[1.25fr_1fr] @xl:p-8">
+        <span className="flex flex-col">
+          {section}
+          <span className={`mt-3 flex items-start gap-4 ${flip ? 'flex-row-reverse' : ''}`}>
+            <span className="min-w-0 flex-1">
+              {title('text-[1.7rem] @xl:text-[2.2rem]')}
+              <FactsLine recipe={recipe} className="mt-2" />
+            </span>
+            <IngredientStudy recipe={recipe} className="mt-1 h-20 w-24 shrink-0 @xl:hidden" />
+          </span>
+          {description('line-clamp-2')}
+          {recipe.personalNote && (
+            <span className="mt-3 block">
+              <span className="handwritten line-clamp-3 block text-[1.08rem] leading-[1.75rem] break-words text-ink">{recipe.personalNote}</span>
+              {provenance && <span className="block text-[0.7rem] text-ink-soft">{provenance.split('.')[0]}.</span>}
+            </span>
+          )}
+          <span className="mt-auto block pt-4 @xl:hidden">{shoppingList}</span>
+        </span>
+        <span className="hidden flex-col @xl:flex">
+          <IngredientStudy recipe={recipe} className="h-36 w-full" />
+          <span className="mt-4 block">{shoppingList}</span>
         </span>
       </span>
     )
   }
 
+  const time = formatMinutes(totalTime(recipe.prepTime, recipe.cookTime))
+  const label = [recipe.title, recipe.createdBy === 'sample' ? 'sample recipe' : null, categoryName ?? 'Uncategorized', time, recipe.servings ? `serves ${recipe.servings}` : null, pageNumber ? `page ${pageNumber}` : null]
+    .filter(Boolean)
+    .join(', ')
+
   return (
     <article
-      className="group relative h-full transition-transform duration-300 ease-out hover:-translate-y-1 hover:!rotate-0 focus-within:!rotate-0"
+      className="group relative h-full transition-transform duration-300 ease-out hover:-translate-y-1 hover:!rotate-0 focus-within:!rotate-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       style={{ rotate: `${tilt}deg` }}
+      aria-label={recipe.title}
     >
-      {layout !== 'index' && (
+      {layout === 'illustrated' && (
         <>
           <span className="hinge -top-1.5 left-8 z-10 -rotate-6" aria-hidden />
           <span className="hinge -top-1.5 right-8 z-10 rotate-3" aria-hidden />
@@ -128,32 +130,18 @@ export function RecipeCard({ recipe, categoryName, layout, tilt = 0, pageNumber 
       )}
       <Link
         to={`/recipe/${recipe.id}`}
-        className={`page @container block h-full rounded-[3px] transition-shadow duration-300 group-hover:shadow-[var(--shadow-lifted)] ${layout === 'index' ? 'page-cream ruled-faint' : ''}`}
-        style={layout === 'index' ? { borderTop: `4px solid ${tone.edge}` } : undefined}
+        aria-label={label}
+        className={`page @container block h-full rounded-[3px] transition-shadow duration-300 group-hover:shadow-[var(--shadow-lifted)] ${layout === 'note' ? 'page-cream ruled-faint' : ''}`}
+        style={layout === 'note' ? { borderTop: `4px solid ${tone.edge}` } : undefined}
       >
         {body}
       </Link>
+      {pageNumber !== undefined && (
+        <span className="pointer-events-none absolute right-4 bottom-3 font-serif text-[0.9rem] text-ink-soft italic" aria-hidden>
+          {pageNumber}
+        </span>
+      )}
       <FavouriteButton recipe={recipe} className="absolute top-3 right-3 z-10" />
     </article>
-  )
-}
-
-function LabelField({ label, value }: { label: string; value: string }) {
-  return (
-    <span className="min-w-0">
-      <span className="label-caps block !text-[0.58rem] text-ink-soft">{label}</span>
-      <span className="mt-0.5 block truncate font-medium text-ink">{value}</span>
-    </span>
-  )
-}
-
-/** A soft pool of colour painted on the page behind an illustration. */
-function Wash({ tone }: { tone: string }) {
-  return (
-    <svg viewBox="0 0 200 150" className="absolute inset-0 h-full w-full" aria-hidden>
-      <g filter="url(#wc-soft)" opacity="0.85">
-        <ellipse cx="100" cy="80" rx="84" ry="56" fill={tone} />
-      </g>
-    </svg>
   )
 }

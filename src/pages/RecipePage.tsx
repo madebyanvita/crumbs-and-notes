@@ -10,8 +10,9 @@ import { sectionTone } from '../lib/sections'
 import { pageNumbers } from '../lib/pages'
 import { BOOK_PATH } from '../lib/book'
 import { noteProvenance } from '../lib/provenance'
-import { RecipeImage } from '../components/RecipeImage'
-import { ILLUSTRATION_INFO, imageKind } from '../lib/artwork'
+import { ILLUSTRATION_INFO } from '../lib/artwork'
+import { attribution, composition } from '../lib/composition'
+import { Clipping, IngredientStudy, Plate } from '../components/recipe/RecipeParts'
 import { FavouriteButton } from '../components/FavouriteButton'
 import { SampleBadge } from '../components/SampleBadge'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -59,7 +60,7 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
   const tone = sectionTone(recipe.categoryId)
   const tags = recipe.tags.map((id) => state.tags.find((t) => t.id === id)).filter((t) => t !== undefined)
   const source = safeHttpUrl(recipe.sourceUrl)
-  const kind = imageKind(recipe.image)
+  const layout = composition(recipe)
   const isSample = recipe.createdBy === 'sample'
   const provenance = noteProvenance(recipe)
   const caption = recipe.image?.kind === 'illustration' ? ILLUSTRATION_INFO[recipe.image.name].caption : null
@@ -96,7 +97,9 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
         </div>
       </div>
 
-      {/* The open diary: two pages */}
+      {/* The open diary: two pages, bound in the same green cloth as the book */}
+      <div className="relative">
+      <div className="absolute -inset-x-3 -inset-y-2.5 hidden rounded-lg bg-[#5c6a4b] shadow-[0_30px_50px_-28px_rgb(52_42_36/0.7)] lg:block" aria-hidden />
       <div className="relative grid lg:grid-cols-2">
         {/* Left page: the story */}
         <section
@@ -163,24 +166,17 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
             </a>
           </p>
 
-          <figure className={recipe.image ? 'mt-8' : 'mt-6'}>
-            {!recipe.image ? (
-              <Botanical name={tone.emblem} className="mx-auto h-24 w-auto opacity-90" />
-            ) : kind === 'photo' ? (
-              <RecipeImage image={recipe.image} title={recipe.title} variant="mounted" tilt="-rotate-[1.2deg]" className="mx-auto aspect-[4/3] w-[92%]" />
+          <figure className={layout === 'note' ? 'mt-6' : 'mt-8'}>
+            {layout === 'clipping' ? (
+              <Clipping recipe={recipe} tilt={-1.4} className="mx-auto w-[min(88%,28rem)]" />
+            ) : layout === 'illustrated' ? (
+              <Plate recipe={recipe} tilt={-1} className="mx-auto w-full max-w-lg" />
             ) : (
-              <div className="relative mx-auto aspect-[4/3] w-full max-w-lg">
-                <svg viewBox="0 0 200 150" className="absolute inset-0 h-full w-full" aria-hidden>
-                  <g filter="url(#wc-soft)" opacity="0.8">
-                    <ellipse cx="100" cy="80" rx="86" ry="56" fill={tone.wash} />
-                  </g>
-                </svg>
-                <RecipeImage image={recipe.image} title={recipe.title} className="relative h-full w-full" />
-              </div>
+              <IngredientStudy recipe={recipe} className="mx-auto h-36 w-full max-w-xs" />
             )}
-            {caption && (
-              <figcaption className="mt-1 text-center font-serif text-[0.95rem] text-ink-soft italic">
-                Pl. {pageNumber} · {caption}
+            {(caption || layout === 'clipping') && (
+              <figcaption className={`text-center font-serif text-[0.95rem] text-ink-soft italic ${layout === 'clipping' ? 'mt-5' : 'mt-1'}`}>
+                {caption ? <>Pl. {pageNumber} · {caption}</> : attribution(recipe).text}
               </figcaption>
             )}
           </figure>
@@ -258,9 +254,9 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
           aria-label="Ingredients and method"
         >
           <GutterShade side="right" />
-          <Ingredients recipe={recipe} />
-          <Method recipe={recipe} />
+          <Cooking recipe={recipe} />
         </section>
+      </div>
       </div>
 
       <ConfirmDialog
@@ -310,21 +306,81 @@ function PageNumber({ n, side }: { n: number; side: 'left' | 'right' }) {
   )
 }
 
-function Ingredients({ recipe }: { recipe: Recipe }) {
+type Ticks = { ids: Set<string>; toggle: (id: string) => void; clear: () => void }
+
+function useTicks(): Ticks {
+  const [ids, setIds] = useState<Set<string>>(new Set())
+  return {
+    ids,
+    toggle: (id) =>
+      setIds((prev) => {
+        const next = new Set(prev)
+        if (next.has(id)) next.delete(id)
+        else next.add(id)
+        return next
+      }),
+    clear: () => setIds(new Set()),
+  }
+}
+
+/** The right-hand page: what you're cooking from. Ticks live here so progress can be shown. */
+function Cooking({ recipe }: { recipe: Recipe }) {
+  const gathered = useTicks()
+  const steps = useTicks()
+  return (
+    <>
+      <CookingProgress recipe={recipe} gathered={gathered.ids.size} done={steps.ids.size} />
+      <Ingredients recipe={recipe} ticks={gathered} />
+      <Method recipe={recipe} ticks={steps} />
+    </>
+  )
+}
+
+/**
+ * A slim strip that stays under the header while you scroll the page, so you
+ * can see how far through the recipe you are without losing your place.
+ */
+function CookingProgress({ recipe, gathered, done }: { recipe: Recipe; gathered: number; done: number }) {
+  const steps = recipe.instructions.length
+  const ingredients = recipe.ingredients.length
+  if (steps === 0 && ingredients === 0) return null
+  const started = gathered + done > 0
+  const finished = steps > 0 && done === steps
+  const fraction = steps > 0 ? done / steps : gathered / ingredients
+  const summary = [
+    ingredients > 0 && `${gathered} of ${ingredients} ingredients ready`,
+    steps > 0 && `${done} of ${steps} ${steps === 1 ? 'step' : 'steps'} done`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <div className="sticky top-[4.25rem] z-20 -mx-5 -mt-12 mb-8 border-b border-ink/10 bg-page/90 px-5 py-2.5 backdrop-blur-sm sm:-mx-10 sm:px-10 lg:top-[5rem] lg:-mr-14 lg:-ml-12 lg:pr-14 lg:pl-12">
+      <div className="flex items-center gap-3">
+        <span className="label-caps shrink-0 text-ink-soft">{finished ? 'Done' : started ? 'Cooking' : 'Ready to cook'}</span>
+        <div
+          role="progressbar"
+          aria-label="Cooking progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(fraction * 100)}
+          aria-valuetext={summary}
+          className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/10"
+        >
+          <div className="h-full rounded-full bg-moss transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${fraction * 100}%` }} />
+        </div>
+      </div>
+      <p className="mt-1 text-[0.8rem] text-ink-soft">{summary}</p>
+    </div>
+  )
+}
+
+function Ingredients({ recipe, ticks }: { recipe: Recipe; ticks: Ticks }) {
   const original = recipe.servings
   const [servings, setServings] = useState<number>(original ?? 1)
-  const [checked, setChecked] = useState<Set<string>>(new Set())
+  const checked = ticks.ids
+  const toggle = ticks.toggle
   const scaled = useMemo(() => scaleRecipe(recipe, servings), [recipe, servings])
   const isScaled = original !== null && servings !== original
-
-  function toggle(id: string) {
-    setChecked((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
 
   return (
     <section aria-labelledby="ingredients-heading">
@@ -393,9 +449,9 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
                     {done && <Check size={12} strokeWidth={3} />}
                   </span>
                   <span
-                    className={`grid flex-1 grid-cols-[minmax(4.75rem,auto)_1fr] gap-x-3 text-[1.03rem] leading-snug transition-opacity sm:grid-cols-[6.5rem_1fr] ${done ? 'text-ink-soft line-through decoration-ink/30 opacity-70' : ''}`}
+                    className={`grid flex-1 grid-cols-[5.75rem_1fr] gap-x-3 text-[1.03rem] leading-snug transition-opacity sm:grid-cols-[6.5rem_1fr] ${done ? 'text-ink-soft line-through decoration-ink/30 opacity-70' : ''}`}
                   >
-                    <strong className="font-semibold tabular-nums">{[amount, ingredient.unit].filter(Boolean).join(' ')}</strong>
+                    <strong className="font-semibold break-words tabular-nums">{[amount, ingredient.unit].filter(Boolean).join(' ')}</strong>
                     <span>
                     {ingredient.name}
                     {ingredient.preparationNote && <span className="text-ink-soft">, {ingredient.preparationNote}</span>}
@@ -416,7 +472,7 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
         </ul>
       )}
       {checked.size > 0 && (
-        <button type="button" className="mt-2 text-sm font-semibold text-moss underline underline-offset-2" onClick={() => setChecked(new Set())}>
+        <button type="button" className="mt-2 text-sm font-semibold text-moss underline underline-offset-2" onClick={ticks.clear}>
           Clear ticks
         </button>
       )}
@@ -424,17 +480,9 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
   )
 }
 
-function Method({ recipe }: { recipe: Recipe }) {
-  const [done, setDone] = useState<Set<string>>(new Set())
-
-  function toggle(id: string) {
-    setDone((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
+function Method({ recipe, ticks }: { recipe: Recipe; ticks: Ticks }) {
+  const done = ticks.ids
+  const toggle = ticks.toggle
 
   return (
     <section className="mt-12" aria-labelledby="method-heading">

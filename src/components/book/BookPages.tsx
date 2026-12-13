@@ -4,11 +4,10 @@ import { BOOK_PATH, type BookPage, type ContentsEntry } from '../../lib/book'
 import type { Recipe } from '../../types/recipe'
 import { useDiary } from '../../state/DiaryContext'
 import { diaryTitle } from '../../lib/text'
-import { formatMinutes } from '../../lib/time'
 import { sectionTone } from '../../lib/sections'
-import { imageKind, ILLUSTRATION_INFO } from '../../lib/artwork'
+import { composition } from '../../lib/composition'
 import { noteProvenance } from '../../lib/provenance'
-import { RecipeImage } from '../RecipeImage'
+import { Clipping, FactsLabel, FactsLine, IngredientStudy, PersonalNote, Plate, SourceLine } from '../recipe/RecipeParts'
 import { FavouriteButton } from '../FavouriteButton'
 import { SampleBadge } from '../SampleBadge'
 import { Botanical } from '../art/Botanical'
@@ -153,15 +152,12 @@ function ContentsPage({ entries, continued, onTurnTo }: { entries: ContentsEntry
 }
 
 /**
- * Recipe pages share one structure, whatever the template: the section and
- * a heart along the top, a handwritten title, the facts on a specimen
- * label (always Prep, Cook, Serves), and "Open the recipe" at the foot.
- *
- * The template follows the picture, so imagery is used on purpose:
- *  - feature: a photograph, mounted as a print, leads the page;
- *  - plate:   a watercolour or pen sketch of the dish, painted onto the page;
- *  - card:    an index card for recipes with an ingredient study or no
- *             picture at all, which shows more of the recipe itself.
+ * Recipe pages share one structure whatever their composition: the section
+ * and a heart along the top, a handwritten title, the facts, and "Open the
+ * recipe" at the foot. What changes is the composition (see lib/composition):
+ *  - illustrated: the dish painted or photographed large;
+ *  - clipping:    a picture kept like a cutting, with its source and a margin note;
+ *  - note:        a handwritten page with an ingredient study and the cook's note.
  *
  * Book pages are a fixed size, so they show a summary; anything longer
  * (more ingredients, a long note) continues on the recipe's own page.
@@ -170,12 +166,13 @@ function RecipeLeaf({ recipe, side, firstOfSection }: { recipe: Recipe; side: Si
   const { state } = useDiary()
   const category = state.categories.find((c) => c.id === recipe.categoryId)
   const tone = sectionTone(recipe.categoryId)
-  const kind = imageKind(recipe.image)
   const to = `/recipe/${recipe.id}`
   const linkState = { from: `${BOOK_PATH}?recipe=${recipe.id}` }
-  const template = kind === 'photo' ? 'feature' : kind === 'plate' || kind === 'sketch' ? 'plate' : 'card'
-  const hasStudy = recipe.image?.kind === 'illustration' && kind === 'study'
-  const provenance = noteProvenance(recipe)
+  const layout = composition(recipe)
+  const single = side === 'single'
+  const tilt = side === 'right' ? 1 : -1
+  // With no ingredient painting, a note page already shows the section's herb as its study.
+  const hasStudy = recipe.image?.kind === 'illustration'
 
   const head = (
     <div className="flex items-start justify-between gap-3">
@@ -196,18 +193,8 @@ function RecipeLeaf({ recipe, side, firstOfSection }: { recipe: Recipe; side: Si
     </h2>
   )
 
-  const description = recipe.description && (
-    <p className={`mt-2 line-clamp-2 font-serif text-[1.06rem] leading-snug text-ink-soft italic ${template === 'card' ? 'book-roomy' : 'book-snug'}`}>
-      {recipe.description}
-    </p>
-  )
-
-  const note = recipe.personalNote && (
-    <div className={`vellum relative mt-3 -rotate-[0.5deg] rounded-[2px] px-3.5 py-2 ${template === 'card' ? '' : 'book-roomy'}`}>
-      <p className={`handwritten text-[0.98rem] leading-[1.55] text-ink ${template === 'card' ? 'line-clamp-3' : 'line-clamp-1'}`}>{recipe.personalNote}</p>
-      {provenance && <p className="mt-0.5 text-[0.68rem] leading-snug text-ink-soft">{provenance.split('.')[0]}.</p>}
-    </div>
-  )
+  const description = (className: string) =>
+    recipe.description && <p className={`mt-2 line-clamp-2 font-serif text-[1.06rem] leading-snug text-ink-soft italic ${className}`}>{recipe.description}</p>
 
   const footer = (
     <div className="mt-auto flex items-center justify-between gap-3 pt-3">
@@ -215,56 +202,61 @@ function RecipeLeaf({ recipe, side, firstOfSection }: { recipe: Recipe; side: Si
         Open the recipe <span className="sr-only">: {recipe.title}</span>
         <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
       </Link>
-      {firstOfSection && <Botanical name={tone.emblem} className="pointer-events-none -my-4 h-14 w-auto rotate-12 opacity-80" />}
+      {firstOfSection && !(layout === 'note' && !hasStudy) && <Botanical name={tone.emblem} className="pointer-events-none -my-4 h-14 w-auto rotate-12 opacity-80" />}
     </div>
   )
 
-  if (template !== 'card') {
+  if (layout === 'illustrated') {
     return (
       <article className="flex min-h-0 flex-1 flex-col" aria-label={recipe.title}>
         {head}
-        <div className={`relative flex min-h-[7rem] flex-1 items-center justify-center py-3 ${side === 'single' ? 'max-h-[19rem]' : ''}`}>
-          {template === 'feature' ? (
-            <RecipeImage
-              image={recipe.image}
-              title={recipe.title}
-              variant="mounted"
-              tilt={side === 'right' ? 'rotate-[1.2deg]' : '-rotate-[1.2deg]'}
-              className={side === 'single' ? 'aspect-[4/3] w-[min(94%,22rem)]' : 'aspect-[4/3] max-h-full w-auto max-w-[94%]'}
-            />
-          ) : (
-            <div className={`relative aspect-[4/3] max-w-full ${side === 'single' ? 'w-[min(100%,22rem)]' : 'h-full max-h-full'}`}>
-              <ToneWash tone={tone.wash} />
-              <RecipeImage image={recipe.image} title={recipe.title} className="relative h-full w-full scale-110" />
-            </div>
-          )}
+        <div className={`relative flex min-h-[7rem] flex-1 items-center justify-center py-3 ${single ? 'max-h-[19rem]' : ''}`}>
+          <Plate recipe={recipe} tilt={tilt} className={single ? 'w-[min(100%,22rem)]' : 'h-full max-h-full max-w-full'} />
         </div>
         {title}
-        {description}
-        <Facts recipe={recipe} />
-        {note}
+        {description('book-snug')}
+        <FactsLabel recipe={recipe} className="mt-3" />
+        <PersonalNote recipe={recipe} variant="slip" lines={1} className="book-roomy mt-3" />
         {footer}
       </article>
     )
   }
 
-  // Index card: ruled, text-led, with an ingredient study pinned beside the title when there is one.
+  if (layout === 'clipping') {
+    return (
+      <article className="flex min-h-0 flex-1 flex-col" aria-label={recipe.title}>
+        {head}
+        {/* The cutting takes whatever height the words leave, so nothing is ever pushed off the page. */}
+        <div className={`relative mt-2 ${single ? 'h-[15rem]' : 'min-h-[6rem] flex-1'} [container-type:size]`}>
+          <Clipping
+            recipe={recipe}
+            tilt={tilt * 1.4}
+            className="absolute top-1/2 left-1/2 w-[min(88%,19rem,calc((100cqh-2rem)*1.25))] -translate-x-1/2 -translate-y-1/2"
+          />
+        </div>
+        <SourceLine recipe={recipe} className="book-snug mt-3 text-center" />
+        {title}
+        {description('book-roomy')}
+        <FactsLabel recipe={recipe} className="mt-3" />
+        <PersonalNote recipe={recipe} variant="margin" lines={2} className="book-spacious mt-3" />
+        {footer}
+      </article>
+    )
+  }
+
+  // A handwritten note page: ruled, text-led, with a small ingredient study.
   const needed = recipe.ingredients.map((i) => i.name.trim()).filter(Boolean)
   return (
     <article className="flex min-h-0 flex-1 flex-col" aria-label={recipe.title}>
       {head}
       <div className="mt-3 flex items-start gap-4">
-        <div className="min-w-0 flex-1">{title}</div>
-        {hasStudy && (
-          <figure className="w-28 shrink-0 xl:w-32">
-            <RecipeImage image={recipe.image} title={recipe.title} className="aspect-[4/3] w-full" />
-            <figcaption className="sr-only">{recipe.image?.kind === 'illustration' ? ILLUSTRATION_INFO[recipe.image.name].caption : ''}</figcaption>
-          </figure>
-        )}
+        <div className="min-w-0 flex-1">
+          {title}
+          <FactsLine recipe={recipe} className="mt-2" />
+        </div>
+        <IngredientStudy recipe={recipe} className="h-20 w-24 shrink-0 xl:h-24 xl:w-32" />
       </div>
-      {description}
-      <Facts recipe={recipe} />
-
+      {description('book-roomy')}
       {needed.length > 0 && (
         <div className="book-spacious mt-3">
           <p className="label-caps text-ink-soft">You’ll need</p>
@@ -274,31 +266,23 @@ function RecipeLeaf({ recipe, side, firstOfSection }: { recipe: Recipe; side: Si
           </p>
         </div>
       )}
-      {note}
-      {/* the rest of the card stays ruled, ready for writing */}
-      <div className="ruled-faint mt-3 min-h-0 flex-1 opacity-70" aria-hidden />
+      <WrittenNote recipe={recipe} />
       {footer}
     </article>
   )
 }
 
-/** Prep, Cook and Serves on a herbarium label: the same three facts on every page. */
-function Facts({ recipe }: { recipe: Recipe }) {
-  if (recipe.prepTime === null && recipe.cookTime === null && recipe.servings === null) return null
+/** On a note page the cook's words are written straight onto the ruled lines. */
+function WrittenNote({ recipe }: { recipe: Recipe }) {
+  const provenance = noteProvenance(recipe)
   return (
-    <dl className="specimen-label mt-3 grid grid-cols-3 gap-2 px-3.5 py-2">
-      <Fact label="Prep" value={formatMinutes(recipe.prepTime)} />
-      <Fact label="Cook" value={formatMinutes(recipe.cookTime)} />
-      <Fact label="Serves" value={recipe.servings ? String(recipe.servings) : null} />
-    </dl>
-  )
-}
-
-function Fact({ label, value }: { label: string; value: string | null }) {
-  return (
-    <div>
-      <dt className="label-caps !text-[0.58rem] text-ink-soft">{label}</dt>
-      <dd className="font-serif text-[1.1rem] leading-tight font-semibold">{value ?? <span className="text-ink-soft">—</span>}</dd>
+    <div className="ruled-faint mt-3 min-h-0 flex-1 overflow-hidden bg-[position:0_0]">
+      {recipe.personalNote && (
+        <>
+          <p className="handwritten line-clamp-4 text-[1.08rem] leading-[1.75rem] break-words text-ink">{recipe.personalNote}</p>
+          {provenance && <p className="text-[0.7rem] leading-[1.75rem] text-ink-soft">{provenance.split('.')[0]}.</p>}
+        </>
+      )}
     </div>
   )
 }
@@ -335,15 +319,5 @@ function Endpaper({ side }: { side: Side }) {
       }}
       aria-hidden
     />
-  )
-}
-
-function ToneWash({ tone }: { tone: string }) {
-  return (
-    <svg viewBox="0 0 200 150" className="absolute inset-0 h-full w-full" aria-hidden>
-      <g filter="url(#wc-soft)" opacity="0.85">
-        <ellipse cx="100" cy="80" rx="84" ry="56" fill={tone} />
-      </g>
-    </svg>
   )
 }
