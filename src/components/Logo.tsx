@@ -1,15 +1,29 @@
-/** Crumbs & Notes mark: a little notebook with a sprig tucked in. */
+import { Wash, Ink } from './art/Paint'
+
+/** Crumbs & Notes mark: a pressed sprig inside a hand-ruled oval, like a bookplate. */
 export function Logo({ className = '' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden>
-      <rect x="7" y="5" width="25" height="31" rx="3" fill="#718064" stroke="#43372f" strokeWidth="1.8" />
-      <path d="M11 5 v31" stroke="#43372f" strokeWidth="1.4" strokeDasharray="2 2.5" />
-      <rect x="14" y="12" width="14" height="9" rx="1.5" fill="#faf6ee" stroke="#43372f" strokeWidth="1.2" />
-      <path d="M16.5 15h9M16.5 18h6" stroke="#a65f43" strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M28 4 c 4 4 5 10 4 16" fill="none" stroke="#515d46" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M30.5 8 q 4 -1 5 -4 q -4 0 -5 4 M31.8 13 q 4 -1 5 -4 q -4 0 -5 4" fill="#a9b597" stroke="#515d46" strokeWidth="1" />
-      <circle cx="12" cy="37.5" r="1" fill="#a65f43" />
-      <circle cx="16" cy="38.2" r="0.8" fill="#a65f43" />
+    <svg viewBox="0 0 40 48" className={className} aria-hidden focusable="false">
+      <ellipse cx="20" cy="24" rx="17.5" ry="21.5" fill="var(--color-page)" stroke="#342a24" strokeWidth="1" />
+      <ellipse cx="20" cy="24" rx="15" ry="19" fill="none" stroke="#342a24" strokeWidth="0.5" opacity="0.6" />
+      <Wash>
+        {[
+          [20, 34, -38, 7],
+          [20, 34, 40, 7],
+          [20, 27, -34, 6.5],
+          [20, 27, 36, 6.5],
+          [20, 20, -28, 5.5],
+          [20, 20, 30, 5.5],
+          [20, 14, 0, 5],
+        ].map(([x, y, r, l], i) => (
+          <ellipse key={i} cx="0" cy={-l / 2} rx={l * 0.3} ry={l / 2} transform={`translate(${x} ${y}) rotate(${r})`} fill={i % 2 ? '#6e8a52' : '#5f7149'} />
+        ))}
+        <circle cx="27.5" cy="35" r="1.6" fill="#c58a80" />
+        <circle cx="30" cy="31.5" r="1.2" fill="#c58a80" />
+      </Wash>
+      <Ink width={0.7} offset={false}>
+        <path d="M20 41 C 20 32, 19.5 22, 20 10" />
+      </Ink>
     </svg>
   )
 }

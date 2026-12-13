@@ -1,15 +1,17 @@
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
-import { BookOpen, ChefHat, CircleAlert, Heart, House, LayoutGrid, Plus, Settings, ShoppingBasket, X } from 'lucide-react'
+import { BookOpen, ChefHat, CircleAlert, Feather, Heart, House, Library, Plus, Settings, ShoppingBasket, X } from 'lucide-react'
 import { useDiary } from '../state/DiaryContext'
 import { Logo } from './Logo'
+import { PaintDefs } from './art/Paint'
+import { InkCircle } from './art/InkCircle'
 
 const NAV = [
-  { to: '/', label: 'Home', short: 'Home', icon: House, end: true },
-  { to: '/diary', label: 'My Diary', short: 'Diary', icon: BookOpen, end: false },
-  { to: '/categories', label: 'Categories', short: 'Categories', icon: LayoutGrid, end: false },
-  { to: '/favourites', label: 'Favourites', short: 'Favourites', icon: Heart, end: false },
-  { to: '/companion', label: 'Kitchen Companion', mid: 'Companion', short: 'Companion', icon: ChefHat, end: false, soon: true },
-  { to: '/shopping-list', label: 'Shopping List', mid: 'Shopping', short: 'Shopping', icon: ShoppingBasket, end: false, soon: true },
+  { to: '/', label: 'Home', icon: House, end: true },
+  { to: '/diary', label: 'My Diary', icon: BookOpen, end: false },
+  { to: '/categories', label: 'Categories', icon: Library, end: false },
+  { to: '/favourites', label: 'Favourites', icon: Heart, end: false },
+  { to: '/companion', label: 'Kitchen Companion', short: 'Companion', icon: ChefHat, end: false, soon: true },
+  { to: '/shopping-list', label: 'Shopping List', short: 'Shopping', icon: ShoppingBasket, end: false, soon: true },
 ] as const
 
 export function Layout() {
@@ -18,60 +20,79 @@ export function Layout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <a href="#main" className="sr-only z-50 rounded bg-ink px-3 py-2 text-paper-light focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+      <PaintDefs />
+      <a href="#main" className="sr-only z-50 rounded bg-ink px-3 py-2 text-page focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-ink/10 bg-paper/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
-          <Link to="/" className="flex shrink-0 items-center gap-2 rounded-md" aria-label="Crumbs & Notes home">
-            <Logo className="h-9 w-9" />
-            <span className="font-hand text-[1.9rem] leading-none font-bold whitespace-nowrap">Crumbs &amp; Notes</span>
+      <header className="sticky top-0 z-30 bg-linen/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:px-6 lg:h-[4.75rem]">
+          <Link to="/" className="group flex shrink-0 items-center gap-2.5 rounded-md" aria-label="Crumbs & Notes, home">
+            <Logo className="h-11 w-9 transition-transform duration-300 group-hover:-rotate-6" />
+            <span className="flex flex-col">
+              <span className="font-serif text-[1.65rem] leading-none font-semibold tracking-tight whitespace-nowrap">
+                Crumbs <em className="font-medium text-rose-deep">&amp;</em> Notes
+              </span>
+              <span className="mt-1 hidden text-[0.62rem] font-semibold tracking-[0.24em] text-ink-soft uppercase sm:block">Your personal recipe diary</span>
+            </span>
           </Link>
 
-          <nav aria-label="Main" className="ml-2 hidden h-full items-end gap-0.5 lg:flex xl:ml-4 xl:gap-1">
-            {NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `relative -mb-px flex h-11 items-center gap-1.5 rounded-t-lg border border-b-0 px-2.5 text-sm font-medium whitespace-nowrap transition-colors xl:px-3 ${
-                    isActive
-                      ? 'border-ink/15 bg-paper-light text-ink shadow-[0_-2px_0_inset_var(--color-terracotta)]'
-                      : 'border-transparent text-ink-soft hover:bg-kraft-light/60 hover:text-ink'
-                  }`
-                }
-              >
-                {'mid' in item ? (
-                  <>
-                    <span className="xl:hidden">{item.mid}</span>
-                    <span className="hidden xl:inline">{item.label}</span>
-                  </>
-                ) : (
-                  item.label
-                )}
-                {'soon' in item && <SoonDot />}
-              </NavLink>
-            ))}
+          <nav aria-label="Main" className="ml-auto hidden items-center lg:flex">
+            <ul className="flex items-center gap-0.5 xl:gap-1.5">
+              {NAV.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      `relative flex items-center gap-1.5 px-3 py-2 font-serif text-[1.13rem] font-medium whitespace-nowrap transition-colors ${
+                        isActive ? 'text-ink' : 'soon' in item ? 'text-ink-soft hover:text-ink' : 'text-ink-soft hover:text-ink'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && <InkCircle className="absolute -inset-x-1 -inset-y-0.5 h-[calc(100%+4px)] w-[calc(100%+8px)]" />}
+                        {'short' in item ? (
+                          <>
+                            <span className="xl:hidden">{item.short}</span>
+                            <span className="hidden xl:inline">{item.label}</span>
+                          </>
+                        ) : (
+                          item.label
+                        )}
+                        {'soon' in item && (
+                          <span className="handwritten -mt-3 -rotate-6 text-[0.95rem] text-rose-deep" title="Coming in a later phase">
+                            soon<span className="sr-only">: coming in a later phase</span>
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
           </nav>
 
-          <div className="ml-auto flex items-center gap-1.5">
-            <Link to="/add" className="btn-primary hidden sm:inline-flex lg:max-xl:!px-2.5" title="Add to Diary">
-              <Plus size={17} aria-hidden /> <span className="whitespace-nowrap lg:max-xl:sr-only">Add to Diary</span>
-            </Link>
-            <Link to="/add" className="btn-primary !px-2.5 sm:hidden" aria-label="Add to Diary">
-              <Plus size={20} aria-hidden />
+          <div className="ml-auto flex items-center gap-1 lg:ml-4">
+            <Link to="/add" className="btn-primary !py-2.5 max-sm:!px-3" aria-label="Add a recipe">
+              <Plus size={17} aria-hidden /> <span className="hidden sm:inline">Add a recipe</span>
             </Link>
             <NavLink
               to="/settings"
-              className={({ isActive }) => `grid h-10 w-10 place-items-center rounded-full ${isActive ? 'bg-kraft-light text-ink' : 'text-ink-soft hover:bg-kraft-light'}`}
+              className={({ isActive }) =>
+                `grid h-10 w-10 place-items-center rounded-full transition-colors ${isActive ? 'bg-ink/[0.07] text-ink' : 'text-ink-soft hover:bg-ink/[0.05] hover:text-ink'}`
+              }
               aria-label="Diary settings"
               title="Diary settings"
             >
-              <Settings size={19} aria-hidden />
+              <Settings size={19} strokeWidth={1.6} aria-hidden />
             </NavLink>
           </div>
+        </div>
+        {/* A double rule, like the head of a printed page. */}
+        <div className="mx-auto max-w-7xl px-4 md:px-6" aria-hidden>
+          <div className="h-[3px] border-y border-ink/20" />
         </div>
       </header>
 
@@ -87,43 +108,50 @@ export function Layout() {
         </Banner>
       )}
 
-      <main id="main" key={location.pathname} className="mx-auto w-full max-w-6xl flex-1 animate-page-in px-4 pt-8 pb-32 lg:pb-16">
+      <main id="main" key={location.pathname} className="mx-auto w-full max-w-7xl flex-1 animate-page-in px-4 pt-8 pb-32 md:px-6 md:pt-12 lg:pb-20">
         <Outlet />
       </main>
 
-      <footer className="hidden border-t border-dashed border-ink/15 py-6 text-center text-xs text-ink-soft lg:block">
-        Crumbs &amp; Notes · Your recipes are stored in this browser only ·{' '}
-        <Link to="/settings" className="underline underline-offset-2 hover:text-ink">
-          About &amp; settings
-        </Link>
+      <footer className="hidden pb-10 lg:block">
+        <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 text-sm text-ink-soft">
+          <span className="h-px flex-1 bg-ink/15" aria-hidden />
+          <Feather size={15} strokeWidth={1.5} aria-hidden />
+          <span>
+            Crumbs &amp; Notes · kept in this browser, on this device ·{' '}
+            <Link to="/settings" className="underline decoration-ink/30 underline-offset-4 hover:text-ink hover:decoration-ink">
+              About &amp; settings
+            </Link>
+          </span>
+          <span className="h-px flex-1 bg-ink/15" aria-hidden />
+        </div>
       </footer>
 
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-paper-light/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
-      >
-        <ul className="mx-auto grid max-w-xl grid-cols-6">
-          {NAV.map((item) => (
-            <li key={item.to}>
-              <NavLink
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `relative flex flex-col items-center gap-0.5 px-0.5 pt-2 pb-2 text-[0.64rem] font-medium tracking-tight ${isActive ? 'text-terracotta-dark' : 'text-ink-soft'}`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span className={`absolute top-0 h-0.5 w-8 rounded-full ${isActive ? 'bg-terracotta' : 'bg-transparent'}`} aria-hidden />
-                    <item.icon size={21} aria-hidden strokeWidth={isActive ? 2.3 : 1.8} />
-                    <span>{item.short}</span>
-                    {'soon' in item && <span className="sr-only">(coming soon)</span>}
-                  </>
-                )}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+      {/* Mobile & tablet: a ribbon of tabs along the bottom edge. */}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <div className="page mx-2 mb-2 rounded-2xl !shadow-[0_10px_30px_-10px_rgb(52_42_36/0.45)] sm:mx-auto sm:max-w-xl">
+          <ul className="grid grid-cols-6">
+            {NAV.map((item) => (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `relative flex flex-col items-center gap-0.5 px-0.5 pt-2.5 pb-2 text-[0.66rem] font-medium tracking-tight ${isActive ? 'text-ink' : 'text-ink-soft'}`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      {isActive && <InkCircle className="absolute top-1 left-1/2 h-[1.85rem] w-12 -translate-x-1/2" />}
+                      <item.icon size={20} aria-hidden strokeWidth={isActive ? 1.9 : 1.5} />
+                      <span>{'short' in item ? item.short : item.label === 'My Diary' ? 'Diary' : item.label}</span>
+                      {'soon' in item && <span className="sr-only">(coming soon)</span>}
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </div>
       </nav>
 
       <ScrollRestoration />
@@ -131,19 +159,11 @@ export function Layout() {
   )
 }
 
-function SoonDot() {
-  return (
-    <span className="rounded-full bg-kraft px-1.5 py-px text-[0.6rem] font-semibold tracking-wide text-ink uppercase" title="Coming soon">
-      soon<span className="sr-only">: coming in a later phase</span>
-    </span>
-  )
-}
-
 function Banner({ children, onDismiss }: { children: React.ReactNode; onDismiss?: () => void }) {
   return (
-    <div role="alert" className="border-b border-terracotta/30 bg-terracotta-light">
-      <div className="mx-auto flex max-w-6xl items-start gap-3 px-4 py-3 text-sm text-ink">
-        <CircleAlert size={18} className="mt-0.5 shrink-0 text-terracotta-dark" aria-hidden />
+    <div role="alert" className="mx-auto mt-3 w-full max-w-7xl px-4 md:px-6">
+      <div className="flex items-start gap-3 rounded-lg border border-rose-deep/30 bg-blush px-4 py-3 text-sm text-ink">
+        <CircleAlert size={18} className="mt-0.5 shrink-0 text-rose-deep" aria-hidden />
         <p className="flex-1">{children}</p>
         {onDismiss && (
           <button type="button" onClick={onDismiss} className="rounded-full p-1 hover:bg-white/50" aria-label="Dismiss message">

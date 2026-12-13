@@ -26,14 +26,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-4 md:bottom-6"
+        className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex flex-col items-center gap-2 px-4 md:bottom-6"
       >
         {toasts.map((toast) => (
           <div
             key={toast.id}
             role={toast.tone === 'error' ? 'alert' : 'status'}
             className={`pointer-events-auto flex max-w-md animate-toast-in items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium shadow-[var(--shadow-lifted)] ${
-              toast.tone === 'error' ? 'bg-terracotta-dark text-paper-light' : 'bg-ink text-paper-light'
+              toast.tone === 'error' ? 'bg-rose-deep text-page' : 'bg-ink text-page'
             }`}
           >
             {toast.tone === 'error' ? <CircleAlert size={18} aria-hidden /> : <Check size={18} aria-hidden />}

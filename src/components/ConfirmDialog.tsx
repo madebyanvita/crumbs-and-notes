@@ -33,10 +33,10 @@ export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel
         if (event.target === ref.current) onCancel()
       }}
       aria-labelledby="confirm-title"
-      className="m-auto w-[min(92vw,28rem)] rounded-md bg-paper-light p-0 text-ink shadow-[var(--shadow-lifted)] backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]"
+      className="page m-auto w-[min(92vw,28rem)] rounded-[3px] p-0 text-ink !shadow-[var(--shadow-lifted)] backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]"
     >
-      <div className="p-6">
-        <h2 id="confirm-title" className="font-serif text-xl font-semibold">
+      <div className="px-6 pt-6 pb-5">
+        <h2 id="confirm-title" className="display text-[1.85rem]">
           {title}
         </h2>
         {children && <div className="mt-2 text-sm leading-relaxed text-ink-soft">{children}</div>}
@@ -44,7 +44,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel
           <button type="button" className="btn-secondary" onClick={onCancel} autoFocus>
             {cancelLabel}
           </button>
-          <button type="button" className={tone === 'danger' ? 'btn-primary !bg-terracotta-dark' : 'btn-primary'} onClick={onConfirm}>
+          <button type="button" className={tone === 'danger' ? 'btn-primary !bg-rose-deep hover:!bg-[#7d4139]' : 'btn-primary'} onClick={onConfirm}>
             {confirmLabel}
           </button>
         </div>

@@ -42,8 +42,8 @@ export function Settings() {
       <PageHeading annotation="the inside cover" title="Diary settings" />
 
       <div className="space-y-8">
-        <section className="paper-sheet p-5">
-          <h2 className="font-serif text-xl font-semibold">Name on the cover</h2>
+        <section className="page rounded-[3px] p-6">
+          <h2 className="display text-[1.8rem]">Name on the cover</h2>
           <form onSubmit={saveName} className="mt-3">
             <label htmlFor="settings-owner" className="field-label">
               Your name
@@ -58,9 +58,9 @@ export function Settings() {
           </form>
         </section>
 
-        <section className="paper-sheet p-5">
-          <h2 className="flex items-center gap-2 font-serif text-xl font-semibold">
-            <HardDrive size={20} className="text-sage-dark" aria-hidden /> Where your recipes live
+        <section className="page rounded-[3px] p-6">
+          <h2 className="display flex items-center gap-2.5 text-[1.8rem]">
+            <HardDrive size={20} strokeWidth={1.6} className="text-moss" aria-hidden /> Where your recipes live
           </h2>
           <p className="mt-2 leading-relaxed text-ink-soft">
             Everything is stored privately in this browser on this device: recipes and notes in local storage, photos in IndexedDB. There’s no
@@ -68,13 +68,13 @@ export function Settings() {
           </p>
         </section>
 
-        <section className="paper-sheet p-5">
-          <h2 className="font-serif text-xl font-semibold">What’s working so far</h2>
-          <ul className="mt-3 divide-y divide-dashed divide-ink/10">
+        <section className="page rounded-[3px] p-6">
+          <h2 className="display text-[1.8rem]">What’s working so far</h2>
+          <ul className="mt-3 divide-y divide-dotted divide-ink/20">
             {STATUS.map((item) => (
               <li key={item.label} className="flex items-center justify-between gap-4 py-2 text-sm">
                 <span>{item.label}</span>
-                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${item.state === 'Live' ? 'bg-sage-dark text-paper-light' : 'bg-kraft-light text-ink-soft'}`}>
+                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${item.state === 'Live' ? 'bg-moss text-page' : 'border border-dashed border-ink/35 text-ink-soft'}`}>
                   {item.state}
                 </span>
               </li>
@@ -82,8 +82,8 @@ export function Settings() {
           </ul>
         </section>
 
-        <section className="paper-sheet border-l-4 border-terracotta p-5">
-          <h2 className="font-serif text-xl font-semibold">Reset the demo</h2>
+        <section className="rounded-[3px] border border-rose-deep/30 bg-blush/50 p-6">
+          <h2 className="display text-[1.8rem]">Reset the demo</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
             Restores the six sample recipes, default categories and starter tags. Your own recipes, notes and photos in this browser will be deleted.
           </p>

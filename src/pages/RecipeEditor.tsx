@@ -297,7 +297,7 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
       </PageHeading>
 
       {errorList.length > 0 && (
-        <div ref={errorSummaryRef} tabIndex={-1} role="alert" className="mb-6 rounded-md border border-terracotta/40 bg-terracotta-light px-4 py-3 text-sm">
+        <div ref={errorSummaryRef} tabIndex={-1} role="alert" className="mb-6 rounded-lg border border-rose-deep/35 bg-blush px-4 py-3 text-sm">
           <p className="font-semibold">Please check {errorList.length === 1 ? 'one thing' : `${errorList.length} things`} before saving:</p>
           <ul className="mt-1 list-disc pl-5">
             {errorList.map((message) => (
@@ -307,17 +307,17 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
         </div>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
-        <div className="space-y-8">
+      <div className="grid items-start gap-8 lg:grid-cols-[1fr_21rem] lg:gap-10">
+        <div className="page space-y-10 rounded-[3px] px-5 pt-9 pb-10 sm:px-10">
           {/* Basics */}
-          <Section title="The basics">
+          <Section numeral="I" title="The basics">
             <div>
               <label htmlFor="title" className="field-label">
                 Title <span className="font-normal text-ink-soft">(required)</span>
               </label>
               <input
                 id="title"
-                className="input !font-hand !text-3xl !font-bold"
+                className="handwritten w-full border-0 border-b border-ink/30 bg-transparent px-0 pt-1 pb-2 text-[2.2rem] leading-tight text-ink transition-colors placeholder:text-ink-soft/45 hover:border-ink/50 focus:border-moss focus:outline-none sm:text-[2.6rem]"
                 value={draft.title}
                 maxLength={120}
                 onChange={(e) => set('title', e.target.value)}
@@ -349,7 +349,7 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
           </Section>
 
           {/* Ingredients */}
-          <Section title="Ingredients" hint="Amounts like “a pinch” or “to taste” are kept exactly as written and never scaled.">
+          <Section numeral="II" title="Ingredients" hint="Amounts like “a pinch” or “to taste” are kept exactly as written and never scaled.">
             <div className="hidden grid-cols-[5.5rem_5.5rem_1fr_1fr_2.5rem] gap-2 text-xs font-semibold text-ink-soft sm:grid" aria-hidden>
               <span>Amount</span>
               <span>Unit</span>
@@ -363,7 +363,7 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
                   <input className="input" aria-label={`Unit for ingredient ${index + 1}`} placeholder="cups" value={row.unit} onChange={(e) => updateIngredient(row.id, 'unit', e.target.value)} />
                   <button
                     type="button"
-                    className="row-span-1 grid place-items-center rounded-md text-ink-soft hover:bg-terracotta-light hover:text-terracotta-dark sm:order-last"
+                    className="row-span-1 grid place-items-center rounded-md text-ink-soft hover:bg-blush hover:text-rose-deep sm:order-last"
                     aria-label={`Remove ingredient ${index + 1}`}
                     onClick={() => set('ingredients', draft.ingredients.filter((r) => r.id !== row.id))}
                   >
@@ -381,11 +381,11 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
           </Section>
 
           {/* Steps */}
-          <Section title="Method">
+          <Section numeral="III" title="Method">
             <ol className="space-y-3">
               {draft.steps.map((step, index) => (
                 <li key={step.id} className="flex items-start gap-3">
-                  <span className="mt-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-terracotta/60 font-hand text-xl font-bold text-terracotta-dark" aria-hidden>
+                  <span className="mt-1 w-7 shrink-0 text-center font-serif text-[1.9rem] leading-none font-medium text-rose-deep" aria-hidden>
                     {index + 1}
                   </span>
                   <textarea
@@ -416,13 +416,13 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
           </Section>
 
           {/* Notes */}
-          <Section title="Notes in the margin" hint="Your own words: who taught you this, what you’d change, the story behind it.">
+          <Section numeral="IV" title="Notes in the margin" hint="Your own words: who taught you this, what you’d change, the story behind it.">
             <label htmlFor="personalNote" className="sr-only">
               Personal notes
             </label>
             <textarea
               id="personalNote"
-              className="input ruled !bg-paper-light !font-hand !text-2xl !leading-8"
+              className="input ruled handwritten !rounded-[2px] !border-ink/15 !px-4 !py-0 !text-[1.3rem] !leading-[2.25rem]"
               rows={4}
               maxLength={2000}
               value={draft.personalNote}
@@ -434,8 +434,8 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
 
         {/* Sidebar */}
         <aside className="space-y-8">
-          <Section title="Photo">
-            <div className="overflow-hidden rounded-sm bg-kraft-light">
+          <Section aside title="Photo">
+            <div className="overflow-hidden rounded-[2px] bg-linen-deep/40">
               {photo ? (
                 <img src={photo.preview} alt="Preview of the chosen photo" className="aspect-[4/3] w-full object-cover" />
               ) : (
@@ -443,7 +443,7 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
               )}
             </div>
             <div className="flex flex-wrap gap-2">
-              <label className="btn-secondary cursor-pointer focus-within:outline-2 focus-within:outline-terracotta-dark">
+              <label className="btn-secondary cursor-pointer focus-within:outline-2 focus-within:outline-moss">
                 <ImagePlus size={16} aria-hidden /> {hasUpload ? 'Replace photo' : 'Upload a photo'}
                 <input
                   type="file"
@@ -472,7 +472,7 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
             <FieldError message={errors.photo} />
           </Section>
 
-          <Section title="Filing">
+          <Section aside title="Filing">
             <div>
               <label htmlFor="category" className="field-label">
                 Category
@@ -497,9 +497,9 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleTag(tag.id)}
-                      className={`chip ${active ? 'border-sage-dark bg-sage-dark text-paper-light' : 'border-ink/15 bg-paper-light text-ink hover:border-ink/35'}`}
+                      className={`tag-label ${active ? 'border-moss bg-moss text-page' : 'border-ink/20 bg-page text-ink hover:border-ink/45'}`}
                     >
-                      #{tag.name}
+                      {tag.name}
                     </button>
                   )
                 })}
@@ -533,7 +533,7 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
             </fieldset>
           </Section>
 
-          <Section title="Source">
+          <Section aside title="Source">
             <label htmlFor="sourceUrl" className="field-label">
               Where it came from <span className="font-normal text-ink-soft">(optional)</span>
             </label>
@@ -555,7 +555,7 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
 
       {/* Sticky actions */}
       <div className="sticky bottom-[4.75rem] z-20 mt-10 lg:bottom-4">
-        <div className="paper-sheet flex flex-wrap items-center justify-end gap-2 px-4 py-3">
+        <div className="vellum flex flex-wrap items-center justify-end gap-2 rounded-xl px-4 py-3">
           <span className="mr-auto text-sm text-ink-soft">{dirty ? 'Unsaved changes' : 'No changes yet'}</span>
           <Link to={existing ? `/recipe/${existing.id}` : '/diary'} className="btn-ghost">
             Cancel
@@ -581,12 +581,34 @@ function EditorForm({ existing }: { existing: Recipe | undefined }) {
   )
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+/**
+ * Main-column sections are chapters written on one continuous page;
+ * sidebar sections (aside) are vellum cards laid beside it.
+ */
+function Section({ title, numeral, hint, aside = false, children }: { title: string; numeral?: string; hint?: string; aside?: boolean; children: React.ReactNode }) {
+  if (aside) {
+    return (
+      <section className="vellum space-y-4 rounded-md p-5">
+        <div>
+          <h2 className="display text-[1.7rem]">{title}</h2>
+          {hint && <p className="field-hint !mt-0.5">{hint}</p>}
+        </div>
+        {children}
+      </section>
+    )
+  }
   return (
-    <section className="paper-sheet space-y-4 p-5">
+    <section className="space-y-5 border-t border-ink/20 pt-9 first:border-t-0 first:pt-0">
       <div>
-        <h2 className="font-serif text-xl font-semibold">{title}</h2>
-        {hint && <p className="field-hint !mt-0.5">{hint}</p>}
+        <h2 className="display flex items-baseline gap-3 text-[2.1rem]">
+          {numeral && (
+            <span className="font-serif text-[1.15rem] text-rose-deep italic" aria-hidden>
+              {numeral}.
+            </span>
+          )}
+          {title}
+        </h2>
+        {hint && <p className="field-hint !mt-1">{hint}</p>}
       </div>
       {children}
     </section>
@@ -619,7 +641,7 @@ function NumberField({ id, label, suffix, value, error, onChange }: { id: string
 function FieldError({ id, message }: { id?: string; message?: string }) {
   if (!message) return null
   return (
-    <p id={id} className="mt-1 text-sm text-terracotta-dark">
+    <p id={id} className="mt-1 text-sm text-rose-deep">
       {message}
     </p>
   )
@@ -633,7 +655,7 @@ function IconButton({ label, onClick, disabled, danger, children }: { label: str
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`grid h-7 w-7 place-items-center rounded text-ink-soft disabled:opacity-30 ${danger ? 'hover:bg-terracotta-light hover:text-terracotta-dark' : 'hover:bg-kraft-light hover:text-ink'}`}
+      className={`grid h-7 w-7 place-items-center rounded text-ink-soft disabled:opacity-30 ${danger ? 'hover:bg-blush hover:text-rose-deep' : 'hover:bg-ink/[0.06] hover:text-ink'}`}
     >
       {children}
     </button>

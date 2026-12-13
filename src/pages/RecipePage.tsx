@@ -1,17 +1,21 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Clock, CookingPot, ExternalLink, Minus, Pencil, Plus, RotateCcw, Share2, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, Minus, Pencil, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import { useDiary } from '../state/DiaryContext'
 import { formatMinutes } from '../lib/time'
 import { safeHttpUrl } from '../lib/text'
 import { formatQuantity } from '../lib/quantity'
 import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scaling'
+import { sectionTone } from '../lib/sections'
+import { pageNumbers } from '../lib/pages'
 import { RecipeImage } from '../components/RecipeImage'
+import { ILLUSTRATION_INFO, imageKind } from '../lib/artwork'
 import { FavouriteButton } from '../components/FavouriteButton'
 import { SampleBadge } from '../components/SampleBadge'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmptyState } from '../components/EmptyState'
 import { useToast } from '../components/Toast'
+import { Botanical } from '../components/art/Botanical'
 import type { Recipe } from '../types/recipe'
 
 export function RecipePage() {
@@ -23,6 +27,7 @@ export function RecipePage() {
     return (
       <EmptyState
         title="This page seems to be missing"
+        emblem="petals"
         action={
           <Link to="/diary" className="btn-primary">
             Back to my diary
@@ -34,9 +39,8 @@ export function RecipePage() {
     )
   }
 
-  // Page numbers follow the order recipes were added, like a real notebook.
-  const pageNumber = [...state.recipes].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).findIndex((r) => r.id === recipe.id) * 2 + 1
-  // key resets checkboxes and servings when moving between recipes
+  const pageNumber = pageNumbers(state.recipes).get(recipe.id) ?? 1
+  // key resets ticks and servings when moving between recipes
   return <RecipeSpread key={recipe.id} recipe={recipe} pageNumber={pageNumber} />
 }
 
@@ -47,8 +51,12 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   const category = state.categories.find((c) => c.id === recipe.categoryId)
+  const tone = sectionTone(recipe.categoryId)
   const tags = recipe.tags.map((id) => state.tags.find((t) => t.id === id)).filter((t) => t !== undefined)
   const source = safeHttpUrl(recipe.sourceUrl)
+  const kind = imageKind(recipe.image)
+  const isSample = recipe.createdBy === 'sample'
+  const caption = recipe.image?.kind === 'illustration' ? ILLUSTRATION_INFO[recipe.image.name].caption : null
 
   function handleDelete() {
     const result = deleteRecipe(recipe.id)
@@ -61,102 +69,152 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
   return (
     <article>
       {/* Toolbar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <Link to="/diary" className="btn-ghost !pl-2">
-          <ArrowLeft size={17} aria-hidden /> Back to diary
+          <ArrowLeft size={17} aria-hidden /> Back to the diary
         </Link>
         <div className="flex flex-wrap gap-2">
           <FavouriteButton recipe={recipe} withLabel />
           <Link to={`/recipe/${recipe.id}/edit`} className="btn-secondary">
-            <Pencil size={16} aria-hidden /> Edit
+            <Pencil size={15} aria-hidden /> Edit
           </Link>
           <button type="button" className="btn-secondary" disabled title="Sharing arrives in a later phase" aria-describedby="share-soon">
-            <Share2 size={16} aria-hidden /> Share
+            <Share2 size={15} aria-hidden /> Share
             <span id="share-soon" className="text-xs font-normal text-ink-soft">
               (soon)
             </span>
           </button>
           <button type="button" className="btn-ghost" onClick={() => setConfirmingDelete(true)}>
-            <Trash2 size={16} aria-hidden /> Delete
+            <Trash2 size={15} aria-hidden /> Delete
           </button>
         </div>
       </div>
 
-      {/* The two-page spread */}
-      <div className="paper-sheet relative grid overflow-hidden lg:grid-cols-2">
-        <div
-          className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-16 -translate-x-1/2 bg-[linear-gradient(90deg,transparent,rgb(67_55_47/0.09)_48%,rgb(67_55_47/0.16)_50%,rgb(67_55_47/0.09)_52%,transparent)] lg:block"
-          aria-hidden
-        />
-
+      {/* The open diary: two pages */}
+      <div className="relative grid lg:grid-cols-2">
         {/* Left page: the story */}
-        <section className="relative px-5 pt-8 pb-14 md:px-10" aria-label="About this recipe">
-          <div className="flex flex-wrap items-center gap-2">
+        <section
+          className="page relative rounded-t-[4px] px-5 pt-12 pb-16 sm:px-10 lg:rounded-l-[4px] lg:rounded-tr-none lg:pr-12 lg:pl-14"
+          aria-label="About this recipe"
+        >
+          <GutterShade side="left" />
+          {/* section divider tab on the page edge */}
+          <div className="absolute -top-4 left-6 sm:left-10 lg:left-14">
             {category ? (
-              <Link to={`/diary?category=${category.id}`} className="text-xs font-semibold tracking-[0.14em] text-sage-dark uppercase hover:underline">
+              <Link
+                to={`/diary?category=${category.id}`}
+                className="inline-block rounded-t-[10px] border border-b-0 border-ink/20 px-4 pt-1.5 pb-2 text-sm font-medium text-ink hover:underline"
+                style={{ background: tone.wash, boxShadow: `inset 0 3px 0 ${tone.edge}` }}
+              >
                 {category.name}
               </Link>
             ) : (
-              <span className="text-xs font-semibold tracking-[0.14em] text-ink-soft uppercase">Uncategorized</span>
+              <span
+                className="inline-block rounded-t-[10px] border border-b-0 border-ink/20 px-4 pt-1.5 pb-2 text-sm font-medium text-ink-soft"
+                style={{ background: tone.wash }}
+              >
+                Uncategorized
+              </span>
             )}
-            {recipe.createdBy === 'sample' && <SampleBadge />}
           </div>
-          <h1 className="mt-2 font-hand text-5xl leading-[0.95] font-bold text-balance md:text-6xl">{recipe.title}</h1>
-          {recipe.description && <p className="mt-4 font-serif text-lg leading-relaxed text-ink-soft italic">{recipe.description}</p>}
 
-          <figure className="relative mx-auto mt-8 w-[88%] rotate-[-1.5deg] bg-white p-3 pb-4 shadow-[var(--shadow-lifted)]">
-            <span className="tape -top-3 left-6 -rotate-6" aria-hidden />
-            <span className="tape -top-3 right-6 rotate-6" aria-hidden />
-            <RecipeImage image={recipe.image} title={recipe.title} className="aspect-[4/3] w-full" />
+          {isSample && <SampleBadge />}
+          <h1 className="handwritten mt-3 text-[2.6rem] leading-[1.25] text-ink sm:text-[3.4rem]">{recipe.title}</h1>
+          {recipe.description && <p className="mt-4 font-serif text-[1.35rem] leading-snug text-ink-soft italic">{recipe.description}</p>}
+
+          <figure className="mt-8">
+            {kind === 'photo' ? (
+              <RecipeImage image={recipe.image} title={recipe.title} variant="mounted" tilt="-rotate-[1.2deg]" className="mx-auto aspect-[4/3] w-[92%]" />
+            ) : (
+              <div className="relative mx-auto aspect-[4/3] w-full max-w-lg">
+                <svg viewBox="0 0 200 150" className="absolute inset-0 h-full w-full" aria-hidden>
+                  <g filter="url(#wc-soft)" opacity="0.8">
+                    <ellipse cx="100" cy="80" rx="86" ry="56" fill={tone.wash} />
+                  </g>
+                </svg>
+                <RecipeImage image={recipe.image} title={recipe.title} className="relative h-full w-full" />
+              </div>
+            )}
+            {caption && (
+              <figcaption className="mt-1 text-center font-serif text-[0.95rem] text-ink-soft italic">
+                Pl. {Math.ceil(pageNumber / 2)} · {caption}
+              </figcaption>
+            )}
           </figure>
 
-          <dl className="mt-8 grid grid-cols-3 divide-x divide-dashed divide-ink/20 rounded-md border border-dashed border-ink/20 text-center">
-            <Meta icon={<Clock size={18} aria-hidden />} label="Prep" value={formatMinutes(recipe.prepTime)} />
-            <Meta icon={<CookingPot size={18} aria-hidden />} label="Cook" value={formatMinutes(recipe.cookTime)} />
-            <Meta icon={<Users size={18} aria-hidden />} label="Serves" value={recipe.servings ? String(recipe.servings) : null} />
+          {/* herbarium label with the facts */}
+          <dl className="specimen-label mx-auto mt-8 grid max-w-lg grid-cols-3 gap-3 !px-5 !py-4">
+            <Fact label="Prep" value={formatMinutes(recipe.prepTime)} />
+            <Fact label="Cook" value={formatMinutes(recipe.cookTime)} />
+            <Fact label="Serves" value={recipe.servings ? String(recipe.servings) : null} />
+            <div className="col-span-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-ink/20 pt-2.5 text-[0.8rem] text-ink-soft">
+              <span>
+                <dt className="inline">Kept since </dt>
+                <dd className="inline">{new Date(recipe.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</dd>
+              </span>
+              {source && (
+                <span>
+                  <dt className="sr-only">Original source</dt>
+                  <dd className="inline">
+                    <a
+                      href={source}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="inline-flex items-center gap-1 font-medium text-moss underline decoration-moss/40 underline-offset-2 hover:decoration-moss"
+                    >
+                      From {new URL(source).hostname.replace(/^www\./, '')} <ArrowUpRight size={13} aria-hidden />
+                    </a>
+                  </dd>
+                </span>
+              )}
+            </div>
           </dl>
 
           {tags.length > 0 && (
-            <ul className="mt-6 flex flex-wrap gap-2" aria-label="Tags">
+            <ul className="mx-auto mt-6 flex max-w-lg flex-wrap justify-center gap-2" aria-label="Tags">
               {tags.map((tag) => (
                 <li key={tag.id}>
-                  <Link to={`/diary?tags=${tag.id}`} className="chip border-ink/15 bg-sage-light/70 text-ink hover:border-sage-dark">
-                    #{tag.name}
+                  <Link to={`/diary?tags=${tag.id}`} className="tag-label border-ink/20 bg-page text-ink hover:border-ink/50">
+                    {tag.name}
                   </Link>
                 </li>
               ))}
             </ul>
           )}
 
-          {source && (
-            <p className="mt-5 text-sm">
-              <a href={source} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 text-ink-soft underline underline-offset-2 hover:text-ink">
-                <ExternalLink size={14} aria-hidden /> Original source: {new URL(source).hostname.replace(/^www\./, '')}
-              </a>
-            </p>
-          )}
-
-          <section className="mt-8" aria-labelledby="notes-heading">
-            <h2 id="notes-heading" className="font-hand text-3xl font-bold text-terracotta-dark">
-              Notes in the margin
-            </h2>
-            {recipe.personalNote ? (
-              <p className="ruled mt-1 font-hand text-[1.6rem] whitespace-pre-line text-ink">{recipe.personalNote}</p>
-            ) : (
-              <p className="mt-2 text-sm text-ink-soft">
-                No notes yet.{' '}
-                <Link to={`/recipe/${recipe.id}/edit`} className="font-semibold text-terracotta-dark underline underline-offset-2">
-                  Add a memory or a tweak
-                </Link>
-                , like who taught you this or what you’d change next time.
-              </p>
-            )}
+          {/* notes on a slip of tracing paper */}
+          <section className="relative mx-auto mt-12 max-w-lg" aria-labelledby="notes-heading">
+            <div className="vellum relative rotate-[-0.8deg] rounded-[2px] px-5 pt-5 pb-4 sm:px-6">
+              <span className="hinge -top-1.5 left-8 -rotate-3" aria-hidden />
+              <h2 id="notes-heading" className="eyebrow">
+                Notes in the margin
+              </h2>
+              {recipe.personalNote ? (
+                <>
+                  <p className="ruled handwritten mt-1 text-[1.3rem] whitespace-pre-line text-ink">{recipe.personalNote}</p>
+                  {isSample && <p className="mt-2 text-xs text-ink-soft">An example note on a sample recipe. Replace it with your own.</p>}
+                </>
+              ) : (
+                <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                  No notes yet.{' '}
+                  <Link to={`/recipe/${recipe.id}/edit`} className="font-semibold text-moss underline underline-offset-2">
+                    Add a memory or a tweak
+                  </Link>
+                  , like who taught you this or what you’d change next time.
+                </p>
+              )}
+            </div>
+            <Botanical name={tone.emblem} className="pointer-events-none absolute -top-9 -right-3 z-10 h-20 w-auto rotate-12" />
           </section>
           <PageNumber n={pageNumber} side="left" />
         </section>
 
         {/* Right page: the cooking */}
-        <section className="relative border-t border-dashed border-ink/15 px-5 pt-8 pb-14 md:px-10 lg:border-t-0" aria-label="Ingredients and method">
+        <section
+          className="page relative rounded-b-[4px] border-t border-dashed border-ink/15 px-5 pt-12 pb-16 sm:px-10 lg:rounded-r-[4px] lg:rounded-bl-none lg:border-t-0 lg:pr-14 lg:pl-12"
+          aria-label="Ingredients and method"
+        >
+          <GutterShade side="right" />
           <Ingredients recipe={recipe} />
           <Method recipe={recipe} />
           <PageNumber n={pageNumber + 1} side="right" />
@@ -177,22 +235,35 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
   )
 }
 
-function Meta({ icon, label, value }: { icon: React.ReactNode; label: string; value: string | null }) {
+/** The soft shadow where two pages meet at the binding. */
+function GutterShade({ side }: { side: 'left' | 'right' }) {
   return (
-    <div className="px-2 py-3">
-      <dt className="flex items-center justify-center gap-1.5 text-xs font-semibold tracking-wide text-ink-soft uppercase">
-        {icon}
-        {label}
-      </dt>
-      <dd className="mt-1 font-serif text-lg font-semibold">{value ?? '—'}</dd>
+    <span
+      className={`pointer-events-none absolute inset-y-0 hidden w-14 lg:block ${side === 'left' ? 'right-0' : 'left-0'}`}
+      style={{
+        background:
+          side === 'left'
+            ? 'linear-gradient(90deg, transparent, rgb(52 42 36 / 0.05) 60%, rgb(52 42 36 / 0.13))'
+            : 'linear-gradient(270deg, transparent, rgb(52 42 36 / 0.05) 60%, rgb(52 42 36 / 0.13))',
+      }}
+      aria-hidden
+    />
+  )
+}
+
+function Fact({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div>
+      <dt className="label-caps text-ink-soft">{label}</dt>
+      <dd className="mt-0.5 font-serif text-[1.45rem] leading-tight font-semibold">{value ?? '—'}</dd>
     </div>
   )
 }
 
 function PageNumber({ n, side }: { n: number; side: 'left' | 'right' }) {
   return (
-    <span className={`absolute bottom-4 font-hand text-xl text-ink-faint ${side === 'left' ? 'left-6' : 'right-6'}`} aria-hidden>
-      p. {n}
+    <span className={`absolute bottom-5 font-serif text-base text-ink-soft italic ${side === 'left' ? 'left-6 sm:left-10' : 'right-6 sm:right-10'}`} aria-hidden>
+      {n}
     </span>
   )
 }
@@ -215,15 +286,15 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
 
   return (
     <section aria-labelledby="ingredients-heading">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="ingredients-heading" className="font-serif text-2xl font-semibold">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-ink/25 pb-3">
+        <h2 id="ingredients-heading" className="display text-[2.4rem]">
           Ingredients
         </h2>
         {original !== null ? (
-          <div className="flex items-center gap-1 rounded-full border border-ink/15 bg-white/60 p-1" role="group" aria-label="Adjust servings">
+          <div className="flex items-center gap-1 rounded-full border border-ink/20 bg-page p-1" role="group" aria-label="Adjust servings">
             <button
               type="button"
-              className="grid h-8 w-8 place-items-center rounded-full hover:bg-kraft-light disabled:opacity-40"
+              className="grid h-8 w-8 place-items-center rounded-full text-ink hover:bg-ink/[0.06] disabled:opacity-35"
               onClick={() => setServings((s) => Math.max(MIN_SERVINGS, s - 1))}
               disabled={servings <= MIN_SERVINGS}
               aria-label="Fewer servings"
@@ -235,7 +306,7 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
             </span>
             <button
               type="button"
-              className="grid h-8 w-8 place-items-center rounded-full hover:bg-kraft-light disabled:opacity-40"
+              className="grid h-8 w-8 place-items-center rounded-full text-ink hover:bg-ink/[0.06] disabled:opacity-35"
               onClick={() => setServings((s) => Math.min(MAX_SERVINGS, s + 1))}
               disabled={servings >= MAX_SERVINGS}
               aria-label="More servings"
@@ -249,11 +320,11 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
       </div>
 
       {isScaled && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-sage-light/70 px-3 py-2 text-sm text-ink">
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-moss-light/70 px-3 py-2 text-sm text-ink">
           <span>
             Scaled for {servings} (the original serves {original}). Your saved recipe isn’t changed.
           </span>
-          <button type="button" onClick={() => setServings(original!)} className="inline-flex items-center gap-1 font-semibold text-sage-dark underline underline-offset-2">
+          <button type="button" onClick={() => setServings(original!)} className="inline-flex items-center gap-1 font-semibold text-moss underline underline-offset-2">
             <RotateCcw size={13} aria-hidden /> Reset
           </button>
         </div>
@@ -262,23 +333,32 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
       {recipe.ingredients.length === 0 ? (
         <p className="mt-4 text-sm text-ink-soft">No ingredients written down yet.</p>
       ) : (
-        <ul className="mt-4 space-y-1">
+        <ul className="mt-2">
           {scaled.map((ingredient) => {
             const done = checked.has(ingredient.id)
             const amount =
               ingredient.scaledQuantity !== null ? formatQuantity(ingredient.scaledQuantity, ingredient.unit) : (ingredient.quantityText ?? '')
             return (
-              <li key={ingredient.id}>
-                <label className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 hover:bg-kraft-light/50">
-                  <input type="checkbox" checked={done} onChange={() => toggle(ingredient.id)} className="mt-1 h-4 w-4 shrink-0 accent-sage-dark" />
-                  <span className={`leading-snug transition-opacity ${done ? 'text-ink-soft line-through opacity-60' : ''}`}>
-                    {(amount || ingredient.unit) && (
-                      <strong className="font-semibold">{[amount, ingredient.unit].filter(Boolean).join(' ')} </strong>
-                    )}
+              <li key={ingredient.id} className="border-b border-dotted border-ink/20 last:border-b-0">
+                <label className="group flex cursor-pointer items-start gap-3.5 py-3 pr-1">
+                  <input type="checkbox" checked={done} onChange={() => toggle(ingredient.id)} className="peer sr-only" />
+                  <span
+                    className={`mt-0.5 grid h-[1.15rem] w-[1.15rem] shrink-0 place-items-center rounded-[4px] border-[1.5px] transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-moss ${
+                      done ? 'border-moss bg-moss text-page' : 'border-ink/45 group-hover:border-ink'
+                    }`}
+                    aria-hidden
+                  >
+                    {done && <Check size={12} strokeWidth={3} />}
+                  </span>
+                  <span className={`text-[1.03rem] leading-snug transition-opacity ${done ? 'text-ink-soft line-through decoration-ink/30 opacity-70' : ''}`}>
+                    {(amount || ingredient.unit) && <strong className="font-semibold">{[amount, ingredient.unit].filter(Boolean).join(' ')} </strong>}
                     {ingredient.name}
                     {ingredient.preparationNote && <span className="text-ink-soft">, {ingredient.preparationNote}</span>}
                     {ingredient.keptAsWritten && (
-                      <span className="ml-2 rounded bg-kraft-light px-1.5 py-0.5 text-[0.7rem] font-medium text-ink-soft" title="This amount isn’t a number, so it’s kept as written. Adjust to taste.">
+                      <span
+                        className="handwritten ml-2 text-[0.95rem] whitespace-nowrap text-rose-deep"
+                        title="This amount isn’t a number, so it’s kept as written. Adjust to taste."
+                      >
                         as written
                       </span>
                     )}
@@ -290,7 +370,7 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
         </ul>
       )}
       {checked.size > 0 && (
-        <button type="button" className="mt-2 text-sm font-semibold text-sage-dark underline underline-offset-2" onClick={() => setChecked(new Set())}>
+        <button type="button" className="mt-2 text-sm font-semibold text-moss underline underline-offset-2" onClick={() => setChecked(new Set())}>
           Clear ticks
         </button>
       )}
@@ -311,13 +391,13 @@ function Method({ recipe }: { recipe: Recipe }) {
   }
 
   return (
-    <section className="mt-10" aria-labelledby="method-heading">
-      <div className="flex items-end justify-between gap-3">
-        <h2 id="method-heading" className="font-serif text-2xl font-semibold">
+    <section className="mt-12" aria-labelledby="method-heading">
+      <div className="flex items-end justify-between gap-3 border-b border-ink/25 pb-3">
+        <h2 id="method-heading" className="display text-[2.4rem]">
           Method
         </h2>
         {recipe.instructions.length > 0 && (
-          <p className="text-sm text-ink-soft">
+          <p className="pb-1 text-sm text-ink-soft">
             {done.size} of {recipe.instructions.length} done
           </p>
         )}
@@ -325,7 +405,7 @@ function Method({ recipe }: { recipe: Recipe }) {
       {recipe.instructions.length === 0 ? (
         <p className="mt-4 text-sm text-ink-soft">No steps written down yet.</p>
       ) : (
-        <ol className="mt-4 space-y-3">
+        <ol className="mt-3">
           {recipe.instructions.map((step, index) => {
             const isDone = done.has(step.id)
             return (
@@ -334,25 +414,26 @@ function Method({ recipe }: { recipe: Recipe }) {
                   type="button"
                   aria-pressed={isDone}
                   onClick={() => toggle(step.id)}
-                  className="flex w-full cursor-pointer items-start gap-4 rounded-md px-2 py-2 text-left hover:bg-kraft-light/50"
+                  className="group flex w-full cursor-pointer items-start gap-4 rounded-md px-2 py-3 text-left transition-colors hover:bg-ink/[0.035] sm:gap-5"
                 >
                   <span
-                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 font-hand text-2xl leading-none font-bold transition-colors ${
-                      isDone ? 'border-sage bg-sage text-paper-light' : 'border-terracotta/60 text-terracotta-dark'
-                    }`}
+                    className={`w-8 shrink-0 text-center font-serif text-[2.1rem] leading-[0.9] font-medium transition-colors ${isDone ? 'text-moss' : 'text-rose-deep'}`}
                     aria-hidden
                   >
-                    {index + 1}
+                    {isDone ? <Check size={26} strokeWidth={2.2} className="mx-auto mt-0.5" /> : index + 1}
                   </span>
-                  <span className="sr-only">Step {index + 1}{isDone ? ', done' : ''}: </span>
-                  <span className={`pt-1 leading-relaxed ${isDone ? 'text-ink-soft line-through decoration-ink/30' : ''}`}>{step.text}</span>
+                  <span className="sr-only">
+                    Step {index + 1}
+                    {isDone ? ', done' : ''}:{' '}
+                  </span>
+                  <span className={`text-[1.03rem] leading-relaxed ${isDone ? 'text-ink-soft line-through decoration-ink/25' : ''}`}>{step.text}</span>
                 </button>
               </li>
             )
           })}
         </ol>
       )}
-      {recipe.instructions.length > 0 && <p className="mt-3 text-xs text-ink-soft">Tap a step to tick it off while you cook.</p>}
+      {recipe.instructions.length > 0 && <p className="handwritten mt-4 text-[1.05rem] text-ink-soft">tap a step to tick it off while you cook</p>}
     </section>
   )
 }

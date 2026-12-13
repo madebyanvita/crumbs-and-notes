@@ -1,42 +1,69 @@
 @import "tailwindcss";
 
-/* ------------------------------------------------------------------
-   Crumbs & Notes design tokens
-   Brief palette + a few darker shades used only where text needs
-   accessible contrast on Paper (#F3EBDD).
-------------------------------------------------------------------- */
+/* ==================================================================
+   Crumbs & Notes · The Romantic Botanical Diary
+   ------------------------------------------------------------------
+   Materials: linen cloth (the table / binding), ivory cotton pages,
+   translucent vellum (tracing paper), pressed specimens and
+   herbarium labels. Colour comes from the plants themselves: moss,
+   sage, eucalyptus, faded rose, marigold and heather, anchored by a
+   deep brown-black ink. Text colours are chosen for >= 4.5:1 on the
+   ivory page; the paler botanical tones are for washes only.
+=================================================================== */
 @theme {
-  --color-paper: #f3ebdd;
-  --color-paper-light: #faf6ee;
-  --color-kraft: #d8c6a5;
-  --color-kraft-light: #e7dbc4;
-  --color-sage: #718064;
-  --color-sage-dark: #515d46; /* sage text on paper: ~6:1 */
-  --color-sage-light: #dfe3d4;
-  --color-terracotta: #a65f43;
-  --color-terracotta-dark: #87472f; /* terracotta text/buttons: white text ~6:1 */
-  --color-terracotta-light: #f1dccf;
-  --color-ink: #43372f;
-  --color-ink-soft: #66574b; /* secondary text on paper: ~5.4:1 */
-  --color-ink-faint: #9a8a7a; /* decoration only, never body text */
+  /* Paper & cloth */
+  --color-linen: #ebe2d2; /* the table the diary rests on */
+  --color-linen-deep: #ddd1bc;
+  --color-page: #fcf9f2; /* ivory cotton page */
+  --color-cream: #f6efe2; /* warmer, older page */
+  --color-vellum: rgb(253 251 246 / 0.74);
 
-  --font-hand: "Caveat", "Comic Sans MS", cursive;
-  --font-serif: "Lora", Georgia, serif;
+  /* Ink */
+  --color-ink: #342a24; /* ~13:1 on page */
+  --color-ink-soft: #66584d; /* ~6.3:1 on page */
+  --color-ink-faint: #a39586; /* decoration only */
+
+  /* Botanicals */
+  --color-moss: #48553a; /* deep leaf: buttons, links, active states (~7.6:1) */
+  --color-moss-light: #dfe5d3;
+  --color-sage: #7d8c6a;
+  --color-eucalyptus: #a3b5a6;
+  --color-eucalyptus-light: #e4ebe4;
+  --color-rose: #c58a80;
+  --color-rose-deep: #94504a; /* annotations & handwriting accents (~5.8:1) */
+  --color-blush: #f2e0d8;
+  --color-terracotta: #a65f43;
+  --color-terracotta-dark: #87472f;
+  --color-marigold: #c99a3a;
+  --color-marigold-light: #f4e7c6;
+  --color-heather: #9a8aa8;
+  --color-heather-light: #ebe5ef;
+  --color-plum: #5d4357;
+
+  --font-hand: "La Belle Aurore", "Snell Roundhand", "Segoe Script", cursive;
+  --font-serif: "Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", serif;
   --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --shadow-paper: 0 1px 0 rgb(67 55 47 / 0.06), 0 6px 16px -6px rgb(67 55 47 / 0.25);
-  --shadow-lifted: 0 2px 0 rgb(67 55 47 / 0.05), 0 14px 28px -10px rgb(67 55 47 / 0.35);
+  /* Paper lifts gently off the cloth; nothing floats. */
+  --shadow-page: 0 1px 1px rgb(52 42 36 / 0.05), 0 10px 24px -14px rgb(52 42 36 / 0.32);
+  --shadow-lifted: 0 2px 2px rgb(52 42 36 / 0.05), 0 22px 40px -18px rgb(52 42 36 / 0.42);
+  --shadow-pressed: 0 1px 0 rgb(52 42 36 / 0.06), 0 3px 6px -3px rgb(52 42 36 / 0.25);
 
-  --animate-page-in: page-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-page-in: page-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
   --animate-toast-in: toast-in 220ms ease-out;
+  --animate-draw: draw 700ms 120ms cubic-bezier(0.6, 0, 0.3, 1) both;
 
   @keyframes page-in {
-    from { opacity: 0; transform: translateY(6px) rotate(-0.15deg); }
+    from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
   }
   @keyframes toast-in {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
+  }
+  @keyframes draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
   }
 }
 
@@ -47,24 +74,28 @@
   }
 
   body {
-    @apply bg-paper font-sans text-ink antialiased;
-    /* Subtle paper grain: a faint noise texture plus warm vignettes. */
+    @apply bg-linen font-sans text-ink antialiased;
+    /* Linen: a soft cross-weave plus fine fibre noise. Kept faint so text stays crisp. */
     background-image:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.26 0 0 0 0 0.21 0 0 0 0 0.18 0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
-      radial-gradient(ellipse at 10% 0%, rgb(255 255 255 / 0.45), transparent 55%),
-      radial-gradient(ellipse at 100% 100%, rgb(216 198 165 / 0.35), transparent 60%);
-    background-attachment: fixed;
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.24 0 0 0 0 0.18 0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+      repeating-linear-gradient(0deg, rgb(255 255 255 / 0.07) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgb(52 42 36 / 0.025) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgb(255 252 245 / 0.55), transparent 70%);
     min-height: 100dvh;
   }
 
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
   :focus-visible {
-    outline: 2px solid var(--color-terracotta-dark);
-    outline-offset: 2px;
-    border-radius: 4px;
+    outline: 2px solid var(--color-moss);
+    outline-offset: 3px;
+    border-radius: 6px;
   }
 
   ::selection {
-    background: var(--color-terracotta-light);
+    background: var(--color-blush);
   }
 
   input[type="number"]::-webkit-inner-spin-button {
@@ -73,65 +104,172 @@
 }
 
 @layer components {
-  /* A sheet of diary paper */
-  .paper-sheet {
-    @apply rounded-sm bg-paper-light;
-    box-shadow: var(--shadow-paper);
+  /* ----- Materials ------------------------------------------------ */
+
+  /* An ivory cotton page with faint fibres. */
+  .page {
+    background-color: var(--color-page);
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.9' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.28 0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+    box-shadow: var(--shadow-page);
+  }
+  .page-cream {
+    background-color: var(--color-cream);
   }
 
-  /* Ruled notebook lines for personal notes */
+  /* An index card: cream stock with faint ruled lines. */
+  .ruled-faint {
+    background-image:
+      repeating-linear-gradient(to bottom, transparent 0 calc(1.75rem - 1px), rgb(125 140 106 / 0.17) calc(1.75rem - 1px) 1.75rem);
+    background-position: 0 0.9rem;
+  }
+
+  /* Translucent tracing paper laid over things. */
+  .vellum {
+    background: var(--color-vellum);
+    -webkit-backdrop-filter: blur(7px) saturate(1.05);
+    backdrop-filter: blur(7px) saturate(1.05);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.55),
+      0 1px 2px rgb(52 42 36 / 0.06),
+      0 8px 18px -12px rgb(52 42 36 / 0.3);
+  }
+
+  /* Ruled lines for handwriting. */
   .ruled {
     background-image: repeating-linear-gradient(
       to bottom,
       transparent 0,
-      transparent calc(2rem - 1px),
-      rgb(113 128 100 / 0.28) calc(2rem - 1px),
-      rgb(113 128 100 / 0.28) 2rem
+      transparent calc(2.25rem - 1px),
+      rgb(125 140 106 / 0.3) calc(2.25rem - 1px),
+      rgb(125 140 106 / 0.3) 2.25rem
     );
-    line-height: 2rem;
+    line-height: 2.25rem;
   }
 
-  /* Small piece of washi tape */
-  .tape {
+  /* A narrow gummed paper strip, the way herbaria fix specimens. */
+  .hinge {
     position: absolute;
-    width: 4.5rem;
-    height: 1.25rem;
-    background: rgb(216 198 165 / 0.75);
-    box-shadow: 0 1px 2px rgb(67 55 47 / 0.12);
-    mask-image: linear-gradient(90deg, transparent 0, #000 4px, #000 calc(100% - 4px), transparent 100%);
+    width: 3.6rem;
+    height: 0.95rem;
+    background: rgb(243 234 216 / 0.88);
+    box-shadow: 0 1px 1.5px rgb(52 42 36 / 0.14);
+    mask-image: linear-gradient(90deg, transparent 0, #000 3px, #000 calc(100% - 3px), transparent 100%);
+    pointer-events: none;
   }
+
+  /* Herbarium specimen label: a double-ruled box with small-caps fields. */
+  .specimen-label {
+    position: relative;
+    background: var(--color-page);
+    border: 1px solid rgb(52 42 36 / 0.55);
+    outline: 1px solid rgb(52 42 36 / 0.35);
+    outline-offset: -5px;
+    padding: 0.85rem 1rem;
+  }
+  .label-caps {
+    @apply text-[0.68rem] font-semibold tracking-[0.18em] uppercase;
+  }
+
+  /* Photo mount: little triangular corners hold a print to the page. */
+  .photo-mount {
+    position: relative;
+    background: #fffdf8;
+    padding: 0.55rem;
+    box-shadow: var(--shadow-pressed);
+  }
+  .photo-mount::before,
+  .photo-mount::after {
+    content: "";
+    position: absolute;
+    width: 1.6rem;
+    height: 1.6rem;
+    background: rgb(52 42 36 / 0.82);
+    z-index: 1;
+  }
+  .photo-mount::before {
+    top: -0.3rem;
+    left: -0.3rem;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+  .photo-mount::after {
+    right: -0.3rem;
+    bottom: -0.3rem;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  }
+
+  /* ----- Type ----------------------------------------------------- */
+
+  .display {
+    @apply font-serif font-medium tracking-[-0.01em] text-ink;
+    line-height: 1.02;
+  }
+  .handwritten {
+    font-family: var(--font-hand);
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+  .eyebrow {
+    @apply text-[0.7rem] font-semibold tracking-[0.22em] text-ink-soft uppercase;
+  }
+
+  /* ----- Controls -------------------------------------------------- */
 
   .btn-primary,
   .btn-secondary,
   .btn-ghost,
   .btn-danger {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4.5 py-2.5 text-sm font-semibold transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-terracotta-dark text-paper-light hover:bg-terracotta;
+    @apply bg-moss text-page hover:bg-[#3c4831] active:translate-y-px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 6px 14px -8px rgb(52 42 36 / 0.55);
   }
   .btn-secondary {
-    @apply border border-ink/20 bg-paper-light text-ink hover:border-ink/40 hover:bg-white;
+    @apply border border-ink/25 bg-page/80 text-ink hover:border-ink/55 hover:bg-page active:translate-y-px;
   }
   .btn-ghost {
-    @apply text-ink-soft hover:bg-kraft-light hover:text-ink;
+    @apply text-ink-soft hover:bg-ink/[0.05] hover:text-ink;
   }
   .btn-danger {
-    @apply border border-terracotta-dark/40 text-terracotta-dark hover:bg-terracotta-light;
+    @apply border border-rose-deep/45 text-rose-deep hover:bg-blush;
   }
 
   .field-label {
-    @apply mb-1 block text-sm font-semibold text-ink;
+    @apply mb-1.5 block text-sm font-semibold text-ink;
   }
   .field-hint {
-    @apply mt-1 text-xs text-ink-soft;
+    @apply mt-1 text-xs leading-relaxed text-ink-soft;
   }
   .input {
-    @apply w-full rounded-md border border-ink/20 bg-white/70 px-3 py-2 text-[0.95rem] text-ink placeholder:text-ink-faint focus:border-sage-dark focus:bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-sage-dark;
+    @apply w-full rounded-lg border border-ink/20 bg-page px-3 py-2.5 text-[0.95rem] text-ink transition-colors placeholder:text-ink-soft/70 hover:border-ink/35 focus:border-moss focus:outline-none focus-visible:ring-3 focus-visible:ring-moss/15 focus-visible:outline-none;
+  }
+
+  /* A collected paper label with a punched hole, used for tags. */
+  .tag-label {
+    @apply relative inline-flex items-center gap-1.5 rounded-r-md border py-1 pr-3 pl-5 text-[0.82rem] font-medium whitespace-nowrap transition-colors;
+    clip-path: polygon(0.55rem 0, 100% 0, 100% 100%, 0.55rem 100%, 0 50%);
+  }
+  .tag-label::before {
+    content: "";
+    position: absolute;
+    left: 0.6rem;
+    top: 50%;
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 999px;
+    transform: translateY(-50%);
+    background: var(--color-linen);
+    box-shadow: inset 0 0 0 1px rgb(52 42 36 / 0.35);
   }
 
   .chip {
     @apply inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors;
+  }
+
+  /* Paint/ink strokes that draw themselves in (see InkCircle). */
+  .ink-draw {
+    stroke-dasharray: 1;
+    animation: var(--animate-draw);
   }
 }
 
@@ -140,6 +278,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
 }

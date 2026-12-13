@@ -5,6 +5,7 @@ export function NotFound() {
   return (
     <EmptyState
       title="This page fell out of the diary"
+      emblem="petals"
       action={
         <Link to="/" className="btn-primary">
           Back to the cover

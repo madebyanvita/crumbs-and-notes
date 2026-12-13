@@ -52,7 +52,7 @@ npm run lint
 
 ## Tech
 
-React 19 · TypeScript · Vite · Tailwind CSS v4 · React Router · Zod · Lucide icons · self-hosted fonts (Caveat, Lora, DM Sans) via Fontsource. Deployed on Vercel.
+React 19 · TypeScript · Vite · Tailwind CSS v4 · React Router · Zod · Lucide icons · self-hosted fonts (Cormorant Garamond, La Belle Aurore, DM Sans) via Fontsource. Deployed on Vercel.
 
 ```
 src/
@@ -68,3 +68,14 @@ api/                     Vercel serverless functions (from Phase 2)
 ## Environment variables
 
 Phase 1 needs none. From Phase 2, AI requests run server-side and need `ANTHROPIC_API_KEY`, set in **Vercel → Project → Settings → Environment Variables** and in a local `.env` (git-ignored). See `.env.example`. Keys are never sent to the browser.
+
+## Design: the romantic botanical diary
+
+The interface is built from the materials of a well-kept botanical journal rather than app chrome:
+
+- **Materials.** Linen cloth for the table, ivory cotton pages, translucent vellum for search and notes, herbarium specimen labels for recipe facts, photo corners for your own photographs (all in `src/styles/index.css`).
+- **Type.** Cormorant Garamond for editorial headings, La Belle Aurore for handwritten titles and notes, DM Sans for everything you need to read quickly (ingredients, steps, controls).
+- **Colour.** Moss, sage, eucalyptus, faded rose, marigold and heather around a deep ink. Each category gets its own divider colour and pressed-plant emblem (`src/lib/sections.ts`).
+- **Artwork.** Watercolour and ink illustrations drawn as SVG with shared paint filters (`src/components/art/`). Sample recipes mix three kinds of image (painted plates, pen sketches and labelled ingredient studies), and uploaded photos are mounted as prints.
+- **Layout.** My Diary arranges recipes in a repeating editorial rhythm of wide spreads, specimen pages and index cards, instead of a uniform grid. A recipe opens as a two-page spread: the story on the left, the cooking on the right.
+
