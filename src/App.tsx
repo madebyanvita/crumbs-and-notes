@@ -1,9 +1,10 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { DiaryProvider } from './state/DiaryContext'
 import { ToastProvider } from './components/Toast'
 import { Layout } from './components/Layout'
 import { Cover } from './pages/Cover'
 import { Library } from './pages/Library'
+import { DiaryBook } from './pages/DiaryBook'
 import { Categories } from './pages/Categories'
 import { RecipePage } from './pages/RecipePage'
 import { RecipeEditor } from './pages/RecipeEditor'
@@ -17,7 +18,9 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: '/', element: <Cover /> },
-      { path: '/diary', element: <Library mode="all" /> },
+      { path: '/diary', element: <DiaryBook /> },
+      { path: '/diary/pages', element: <Library mode="all" /> },
+      { path: '/diary/book', element: <Navigate to="/diary" replace /> },
       { path: '/favourites', element: <Library mode="favourites" /> },
       { path: '/categories', element: <Categories /> },
       { path: '/add', element: <AddRecipe /> },

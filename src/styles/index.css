@@ -61,6 +61,14 @@
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
   }
+  @keyframes slide-from-right {
+    from { opacity: 0; transform: translateX(28px) rotate(0.4deg); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes slide-from-left {
+    from { opacity: 0; transform: translateX(-28px) rotate(-0.4deg); }
+    to { opacity: 1; transform: none; }
+  }
   @keyframes draw {
     from { stroke-dashoffset: 1; }
     to { stroke-dashoffset: 0; }
@@ -280,5 +288,29 @@
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * Book pages have a fixed height, so on shorter screens they let their
+ * least important lines go rather than spill: the introduction first,
+ * then the ingredient summary. The full recipe is always one click away.
+ */
+.book-leaf {
+  container-type: size;
+}
+@container (max-height: 29rem) {
+  .book-roomy {
+    display: none;
+  }
+}
+@container (max-height: 26rem) {
+  .book-spacious {
+    display: none;
+  }
+}
+@container (max-height: 22rem) {
+  .book-snug {
+    display: none;
   }
 }

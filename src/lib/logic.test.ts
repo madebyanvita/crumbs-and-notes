@@ -182,3 +182,83 @@ describe('text helpers', () => {
     expect(safeHttpUrl('https://example.com/recipe')).toBe('https://example.com/recipe')
   })
 })
+
+describe('the diary as a book', () => {
+  it('files recipes by section, numbers them, and ends on a full spread', async () => {
+    const { buildBook } = await import('./book')
+    const { pageNumbers } = await import('./pages')
+    const state = createSeedState()
+    const book = buildBook(state.recipes, state.categories)
+
+    expect(book.pages.slice(0, 2).map((p) => p.kind)).toEqual(['title', 'contents'])
+    expect(book.pages.length % 2).toBe(0)
+    expect(book.pages.some((p) => p.kind === 'blank')).toBe(true)
+
+    // sections follow the category order, each listed once
+    const order = state.categories.map((c) => c.id)
+    const sectionIds = book.sections.map((s) => s.id)
+    expect(new Set(sectionIds).size).toBe(sectionIds.length)
+    expect([...sectionIds].sort((a, b) => order.indexOf(a!) - order.indexOf(b!))).toEqual(sectionIds)
+
+    // the numbers on the pages match the numbers used everywhere else
+    const numbers = pageNumbers(state.recipes, state.categories)
+    for (const page of book.pages) {
+      if (page.kind === 'recipe') expect(numbers.get(page.recipe.id)).toBe(page.number)
+    }
+  })
+
+  it('puts uncategorized recipes in their own section at the back', async () => {
+    const { buildBook } = await import('./book')
+    const state = createSeedState()
+    const recipes = state.recipes.map((r, i) => (i === 0 ? { ...r, categoryId: null } : r))
+    const book = buildBook(recipes, state.categories)
+    expect(book.sections.at(-1)).toMatchObject({ id: null, name: 'Uncategorized', count: 1 })
+  })
+})
+
+describe('a large diary', () => {
+  it('splits the contents into balanced pages, numbers every recipe once and finds each page', async () => {
+    const { buildBook, pageOfRecipe } = await import('./book')
+    const { createTestDiary } = await import('../data/testDiary')
+    const state = await createTestDiary()
+    const book = buildBook(state.recipes, state.categories, { first: 12, more: 16 })
+    const contents = book.pages.filter((p) => p.kind === 'contents')
+    expect(contents.length).toBeGreaterThan(1)
+    const sizes = contents.map((p) => (p.kind === 'contents' ? p.entries.length : 0))
+    // No near-empty trailing page.
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(Math.floor(Math.max(...sizes) / 2))
+    const recipePages = book.pages.filter((p) => p.kind === 'recipe')
+    expect(recipePages.map((p) => (p.kind === 'recipe' ? p.number : 0))).toEqual(state.recipes.map((_, i) => i + 1))
+    expect(book.pages.length % 2).toBe(0)
+    for (const r of state.recipes) {
+      const page = book.pages[pageOfRecipe(book, r.id)]
+      expect(page.kind === 'recipe' && page.recipe.id).toBe(r.id)
+    }
+    // A category with no recipes gets no section.
+    expect(book.sections.some((s) => s.id === 'test-cat-preserves')).toBe(false)
+  })
+})
+
+describe('sample wording', () => {
+  it('updates untouched old sample text and leaves edited text alone', async () => {
+    const { refreshSampleWording } = await import('../data/seed')
+    const state = createSeedState()
+    const old = {
+      ...state,
+      recipes: state.recipes.map((r) =>
+        r.id === 'sample-butter-chicken'
+          ? { ...r, title: 'Mom’s Butter Chicken', tags: [...r.tags, 'tag-family'] }
+          : r.id === 'sample-dal'
+            ? { ...r, title: 'My own dal', description: 'Mine.' }
+            : r,
+      ),
+    }
+    const next = refreshSampleWording(old)
+    const chicken = next.recipes.find((r) => r.id === 'sample-butter-chicken')!
+    expect(chicken.title).toBe('Butter Chicken')
+    expect(chicken.tags).not.toContain('tag-family')
+    const dal = next.recipes.find((r) => r.id === 'sample-dal')!
+    expect([dal.title, dal.description]).toEqual(['My own dal', 'Mine.'])
+    expect(refreshSampleWording(createSeedState())).toEqual(createSeedState())
+  })
+})

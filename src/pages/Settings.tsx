@@ -6,6 +6,7 @@ import { diaryTitle } from '../lib/text'
 import { PageHeading } from '../components/PageHeading'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useToast } from '../components/Toast'
+import { DevTestDiary } from '../components/DevTestDiary'
 
 const STATUS = [
   { label: 'Diary, categories, tags, favourites, editing, serving scaling', state: 'Live' },
@@ -81,6 +82,8 @@ export function Settings() {
             ))}
           </ul>
         </section>
+
+        {import.meta.env.DEV && <DevTestDiary />}
 
         <section className="rounded-[3px] border border-rose-deep/30 bg-blush/50 p-6">
           <h2 className="display text-[1.8rem]">Reset the demo</h2>

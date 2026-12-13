@@ -17,6 +17,8 @@ const NAV = [
 export function Layout() {
   const location = useLocation()
   const { saveError, dismissSaveError, loadStatus } = useDiary()
+  // The cover and the open book fill the desktop window and carry their own footer.
+  const fullBleed = location.pathname === '/' || location.pathname === '/diary'
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -108,11 +110,15 @@ export function Layout() {
         </Banner>
       )}
 
-      <main id="main" key={location.pathname} className="mx-auto w-full max-w-7xl flex-1 animate-page-in px-4 pt-8 pb-32 md:px-6 md:pt-12 lg:pb-20">
+      <main
+        id="main"
+        key={location.pathname}
+        className={`mx-auto w-full max-w-7xl flex-1 animate-page-in px-4 pt-8 pb-32 md:px-6 md:pt-12 ${fullBleed ? 'lg:flex lg:flex-col lg:pt-3 lg:pb-3' : 'lg:pb-20'}`}
+      >
         <Outlet />
       </main>
 
-      <footer className="hidden pb-10 lg:block">
+      <footer className={`hidden pb-10 ${fullBleed ? '' : 'lg:block'}`}>
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 text-sm text-ink-soft">
           <span className="h-px flex-1 bg-ink/15" aria-hidden />
           <Feather size={15} strokeWidth={1.5} aria-hidden />

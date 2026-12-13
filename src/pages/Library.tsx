@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Heart, Info, Search, X } from 'lucide-react'
+import { BookOpen, Heart, Info, Search, X } from 'lucide-react'
 import { useDiary } from '../state/DiaryContext'
 import { ALL, filterRecipes, UNCATEGORIZED, type SortOrder } from '../lib/search'
 import { sectionTone, UNFILED_TONE } from '../lib/sections'
@@ -8,6 +8,7 @@ import { pageNumbers } from '../lib/pages'
 import { RecipeCard, type CardLayout } from '../components/RecipeCard'
 import { EmptyState } from '../components/EmptyState'
 import { PageHeading } from '../components/PageHeading'
+import { BOOK_PATH } from '../lib/book'
 import { Botanical } from '../components/art/Botanical'
 
 const SORTS: { value: SortOrder; label: string }[] = [
@@ -70,7 +71,7 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
   const hasFilters = query !== '' || categoryId !== ALL || tagIds.length > 0 || (mode === 'all' && favouritesOnly)
   const showStorageNotice = mode === 'all' && !state.preferences.storageNoticeDismissed
   const countIn = (id: string) => scope.filter((r) => r.categoryId === id).length
-  const pages = pageNumbers(state.recipes)
+  const pages = pageNumbers(state.recipes, state.categories)
   const begun = state.recipes.length > 0 ? state.recipes.reduce((a, r) => (r.createdAt < a ? r.createdAt : a), state.recipes[0].createdAt) : null
 
   const clearAll = () => setParams(new URLSearchParams(), { replace: true })
@@ -83,8 +84,15 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
           className="pointer-events-none absolute -top-6 right-0 hidden h-48 w-auto rotate-[24deg] opacity-90 md:block lg:right-6"
         />
         <PageHeading
-          annotation={mode === 'favourites' ? 'the ones you keep coming back to' : 'every page, every scribble'}
-          title={mode === 'favourites' ? 'Favourites' : 'My Diary'}
+          annotation={mode === 'favourites' ? 'the ones you keep coming back to' : 'my diary, at a glance'}
+          title={mode === 'favourites' ? 'Favourites' : 'Every page'}
+          actions={
+            mode === 'all' && scope.length > 0 ? (
+              <Link to={BOOK_PATH} className="btn-secondary">
+                <BookOpen size={17} aria-hidden /> Back to the book
+              </Link>
+            ) : undefined
+          }
         >
           {mode === 'favourites' ? (
             <>

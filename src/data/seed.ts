@@ -64,15 +64,15 @@ type SampleSpec = Omit<
 const SAMPLES: SampleSpec[] = [
   {
     id: 'sample-butter-chicken',
-    title: 'Mom’s Butter Chicken',
-    description: 'The Sunday-night dinner everyone asks for: rich, gently spiced and best with warm naan or steamed rice.',
+    title: 'Butter Chicken',
+    description: 'Rich and gently spiced, with a slow-cooked tomato sauce. Best with warm naan or steamed rice.',
     categoryId: 'cat-dinner',
-    tags: ['tag-family', 'tag-comfort', 'tag-weekend'],
+    tags: ['tag-comfort', 'tag-weekend'],
     prepTime: 20,
     cookTime: 40,
     servings: 4,
     image: { kind: 'illustration', name: 'butter-chicken' },
-    personalNote: 'Mom always said to let the tomatoes cook down properly before adding the cream. Never rush this part.',
+    personalNote: 'Let the tomatoes cook down properly before adding the cream. Rushing this part makes the sauce taste raw.',
     isFavourite: true,
     date: '2026-11-06T18:30:00.000Z',
     ingredientSpecs: [
@@ -100,10 +100,10 @@ const SAMPLES: SampleSpec[] = [
   },
   {
     id: 'sample-dal',
-    title: 'Grandma’s Dal',
-    description: 'A humble, golden bowl of lentils that tastes like being looked after.',
+    title: 'Everyday Dal',
+    description: 'A simple, golden bowl of lentils finished with a sizzling cumin tempering.',
     categoryId: 'cat-lunch',
-    tags: ['tag-vegetarian', 'tag-comfort', 'tag-family', 'tag-easy'],
+    tags: ['tag-vegetarian', 'tag-comfort', 'tag-easy'],
     prepTime: 10,
     cookTime: 35,
     servings: 4,
@@ -290,4 +290,56 @@ export function createSeedState(): DiaryState {
     tags: STARTER_TAGS.map((t) => ({ ...t })),
     preferences: { diaryOwner: '', storageNoticeDismissed: false },
   }
+}
+
+/**
+ * Earlier versions of the samples were written as if they were family
+ * recipes ("Mom’s…", "Grandma’s…"). Sample recipes must never pose as
+ * someone's real memories, so diaries saved with that wording are brought
+ * up to date. Only text that still matches the old sample word for word is
+ * touched: anything the user has edited is left exactly as they wrote it.
+ */
+const RETIRED_SAMPLE_TEXT: Record<string, Partial<Record<'title' | 'description' | 'personalNote', [string, string]>> & { dropTag?: string }> = {
+  'sample-butter-chicken': {
+    title: ['Mom’s Butter Chicken', 'Butter Chicken'],
+    description: [
+      'The Sunday-night dinner everyone asks for: rich, gently spiced and best with warm naan or steamed rice.',
+      'Rich and gently spiced, with a slow-cooked tomato sauce. Best with warm naan or steamed rice.',
+    ],
+    personalNote: [
+      'Mom always said to let the tomatoes cook down properly before adding the cream. Never rush this part.',
+      'Let the tomatoes cook down properly before adding the cream. Rushing this part makes the sauce taste raw.',
+    ],
+    dropTag: 'tag-family',
+  },
+  'sample-dal': {
+    title: ['Grandma’s Dal', 'Everyday Dal'],
+    description: [
+      'A humble, golden bowl of lentils that tastes like being looked after.',
+      'A simple, golden bowl of lentils finished with a sizzling cumin tempering.',
+    ],
+    dropTag: 'tag-family',
+  },
+}
+
+export function refreshSampleWording(state: DiaryState): DiaryState {
+  let changed = false
+  const recipes = state.recipes.map((recipe) => {
+    const retired = recipe.createdBy === 'sample' ? RETIRED_SAMPLE_TEXT[recipe.id] : undefined
+    if (!retired) return recipe
+    const next = { ...recipe }
+    for (const field of ['title', 'description', 'personalNote'] as const) {
+      const pair = retired[field]
+      if (pair && next[field] === pair[0]) {
+        next[field] = pair[1]
+        changed = true
+      }
+    }
+    // The tag came with the old wording; drop it only while the title is still the sample's own.
+    if (retired.dropTag && retired.title && next.title === retired.title[1] && recipe.title === retired.title[0] && next.tags.includes(retired.dropTag)) {
+      next.tags = next.tags.filter((t) => t !== retired.dropTag)
+    }
+    return next
+  })
+  return changed ? { ...state, recipes } : state
 }

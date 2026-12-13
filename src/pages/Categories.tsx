@@ -61,7 +61,7 @@ export function Categories() {
           note="as many as you like on a recipe"
           items={state.tags}
           countFor={(id) => state.recipes.filter((r) => r.tags.includes(id)).length}
-          linkFor={(id) => `/diary?tags=${id}`}
+          linkFor={(id) => `/diary/pages?tags=${id}`}
           onAdd={(name) => commit({ type: 'tag/add', tag: { id: newId('tag'), name } })}
           onRename={(id, name) => commit({ type: 'tag/rename', id, name })}
           onRemove={(id) => commit({ type: 'tag/remove', id })}

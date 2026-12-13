@@ -50,6 +50,10 @@ npm run build    # type-check + production build
 npm run lint
 ```
 
+### Testing with a big diary (development only)
+
+In `npm run dev`, **Settings → Developer: test diary → Load test diary** swaps in 46 varied recipes: the six samples plus 40 test recipes with very short and very long ingredient lists, up to 18 steps, long titles, long notes, missing times and servings, no picture, placeholder "TEST PHOTO" images, an empty category and 14 sections. Your own diary is backed up first, and **Restore my diary** puts it back exactly. None of this is in the production build.
+
 ## Tech
 
 React 19 · TypeScript · Vite · Tailwind CSS v4 · React Router · Zod · Lucide icons · self-hosted fonts (Cormorant Garamond, La Belle Aurore, DM Sans) via Fontsource. Deployed on Vercel.
@@ -77,5 +81,6 @@ The interface is built from the materials of a well-kept botanical journal rathe
 - **Type.** Cormorant Garamond for editorial headings, La Belle Aurore for handwritten titles and notes, DM Sans for everything you need to read quickly (ingredients, steps, controls).
 - **Colour.** Moss, sage, eucalyptus, faded rose, marigold and heather around a deep ink. Each category gets its own divider colour and pressed-plant emblem (`src/lib/sections.ts`).
 - **Artwork.** Watercolour and ink illustrations drawn as SVG with shared paint filters (`src/components/art/`). Sample recipes mix three kinds of image (painted plates, pen sketches and labelled ingredient studies), and uploaded photos are mounted as prints.
-- **Layout.** My Diary arranges recipes in a repeating editorial rhythm of wide spreads, specimen pages and index cards, instead of a uniform grid. A recipe opens as a two-page spread: the story on the left, the cooking on the right.
+- **The book.** My Diary (`/diary`) opens as a bound book: a title page, a clickable contents page, one recipe per page filed by category, and coloured section tabs on the fore-edge. Pages turn with a CSS 3D leaf on desktop (Web Animations API, no library), slide on phones, and simply change with reduced motion. Arrow keys, page edges, swipes, and the "Find a recipe" index (search, categories, tags, favourites) all work. The page you're on is kept in the URL (`?page=`).
+- **Every page.** `/diary/pages` shows all recipes at once in an editorial rhythm of wide spreads, specimen pages and index cards, with full search and filters. A recipe opens as a two-page spread: the story on the left, the cooking on the right.
 

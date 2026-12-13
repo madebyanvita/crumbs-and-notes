@@ -1,5 +1,5 @@
 import { DiaryStateSchema, type DiaryState } from '../types/recipe'
-import { createSeedState } from '../data/seed'
+import { createSeedState, refreshSampleWording } from '../data/seed'
 
 /**
  * localStorage persistence for recipes and metadata.
@@ -47,7 +47,11 @@ export function loadDiary(storage: StorageLike | null = getStorage()): LoadResul
 
   try {
     const parsed = DiaryStateSchema.safeParse(JSON.parse(raw))
-    if (parsed.success) return { status: 'loaded', state: parsed.data }
+    if (parsed.success) {
+      const state = refreshSampleWording(parsed.data)
+      if (state !== parsed.data) saveDiary(state, storage)
+      return { status: 'loaded', state }
+    }
   } catch {
     // fall through to recovery
   }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, Check, Minus, Pencil, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import { useDiary } from '../state/DiaryContext'
 import { formatMinutes } from '../lib/time'
@@ -8,6 +8,8 @@ import { formatQuantity } from '../lib/quantity'
 import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scaling'
 import { sectionTone } from '../lib/sections'
 import { pageNumbers } from '../lib/pages'
+import { BOOK_PATH } from '../lib/book'
+import { noteProvenance } from '../lib/provenance'
 import { RecipeImage } from '../components/RecipeImage'
 import { ILLUSTRATION_INFO, imageKind } from '../lib/artwork'
 import { FavouriteButton } from '../components/FavouriteButton'
@@ -39,7 +41,7 @@ export function RecipePage() {
     )
   }
 
-  const pageNumber = pageNumbers(state.recipes).get(recipe.id) ?? 1
+  const pageNumber = pageNumbers(state.recipes, state.categories).get(recipe.id) ?? 1
   // key resets ticks and servings when moving between recipes
   return <RecipeSpread key={recipe.id} recipe={recipe} pageNumber={pageNumber} />
 }
@@ -49,6 +51,9 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
   const navigate = useNavigate()
   const toast = useToast()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  // Opened from the book? Then "back" returns to the same page of the book.
+  const from = (useLocation().state as { from?: unknown } | null)?.from
+  const backTo = typeof from === 'string' && from.startsWith('/diary') ? from : `${BOOK_PATH}?recipe=${recipe.id}`
 
   const category = state.categories.find((c) => c.id === recipe.categoryId)
   const tone = sectionTone(recipe.categoryId)
@@ -56,6 +61,7 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
   const source = safeHttpUrl(recipe.sourceUrl)
   const kind = imageKind(recipe.image)
   const isSample = recipe.createdBy === 'sample'
+  const provenance = noteProvenance(recipe)
   const caption = recipe.image?.kind === 'illustration' ? ILLUSTRATION_INFO[recipe.image.name].caption : null
 
   function handleDelete() {
@@ -70,7 +76,7 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
     <article>
       {/* Toolbar */}
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-        <Link to="/diary" className="btn-ghost !pl-2">
+        <Link to={backTo} className="btn-ghost !pl-2">
           <ArrowLeft size={17} aria-hidden /> Back to the diary
         </Link>
         <div className="flex flex-wrap gap-2">
@@ -119,11 +125,48 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
           </div>
 
           {isSample && <SampleBadge />}
-          <h1 className="handwritten mt-3 text-[2.6rem] leading-[1.25] text-ink sm:text-[3.4rem]">{recipe.title}</h1>
+          <h1 className={`handwritten mt-3 leading-[1.25] break-words text-ink ${recipe.title.length > 40 ? 'text-[2.1rem] sm:text-[2.6rem]' : recipe.title.length > 24 ? 'text-[2.4rem] sm:text-[3rem]' : 'text-[2.6rem] sm:text-[3.4rem]'}`}>
+            {recipe.title}
+          </h1>
           {recipe.description && <p className="mt-4 font-serif text-[1.35rem] leading-snug text-ink-soft italic">{recipe.description}</p>}
 
-          <figure className="mt-8">
-            {kind === 'photo' ? (
+          {/* On phones and tablets the cooking is far below, so the essentials and a shortcut come first. */}
+          <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.95rem] text-ink lg:hidden">
+            {recipe.prepTime !== null && (
+              <span>
+                <span className="text-ink-soft">Prep</span> <strong className="font-semibold">{formatMinutes(recipe.prepTime)}</strong>
+              </span>
+            )}
+            {recipe.cookTime !== null && (
+              <span>
+                <span className="text-ink-soft">Cook</span> <strong className="font-semibold">{formatMinutes(recipe.cookTime)}</strong>
+              </span>
+            )}
+            {recipe.servings !== null && (
+              <span>
+                <span className="text-ink-soft">Serves</span> <strong className="font-semibold">{recipe.servings}</strong>
+              </span>
+            )}
+            <a
+              href="#ingredients-heading"
+              onClick={(event) => {
+                // The router owns the URL, so scroll (and move focus) ourselves.
+                event.preventDefault()
+                const heading = document.getElementById('ingredients-heading')
+                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                heading?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+                heading?.focus({ preventScroll: true })
+              }}
+              className="font-semibold text-moss underline underline-offset-4"
+            >
+              Jump to ingredients
+            </a>
+          </p>
+
+          <figure className={recipe.image ? 'mt-8' : 'mt-6'}>
+            {!recipe.image ? (
+              <Botanical name={tone.emblem} className="mx-auto h-24 w-auto opacity-90" />
+            ) : kind === 'photo' ? (
               <RecipeImage image={recipe.image} title={recipe.title} variant="mounted" tilt="-rotate-[1.2deg]" className="mx-auto aspect-[4/3] w-[92%]" />
             ) : (
               <div className="relative mx-auto aspect-[4/3] w-full max-w-lg">
@@ -137,7 +180,7 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
             )}
             {caption && (
               <figcaption className="mt-1 text-center font-serif text-[0.95rem] text-ink-soft italic">
-                Pl. {Math.ceil(pageNumber / 2)} · {caption}
+                Pl. {pageNumber} · {caption}
               </figcaption>
             )}
           </figure>
@@ -174,7 +217,7 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
             <ul className="mx-auto mt-6 flex max-w-lg flex-wrap justify-center gap-2" aria-label="Tags">
               {tags.map((tag) => (
                 <li key={tag.id}>
-                  <Link to={`/diary?tags=${tag.id}`} className="tag-label border-ink/20 bg-page text-ink hover:border-ink/50">
+                  <Link to={`/diary/pages?tags=${tag.id}`} className="tag-label border-ink/20 bg-page text-ink hover:border-ink/50">
                     {tag.name}
                   </Link>
                 </li>
@@ -191,8 +234,8 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
               </h2>
               {recipe.personalNote ? (
                 <>
-                  <p className="ruled handwritten mt-1 text-[1.3rem] whitespace-pre-line text-ink">{recipe.personalNote}</p>
-                  {isSample && <p className="mt-2 text-xs text-ink-soft">An example note on a sample recipe. Replace it with your own.</p>}
+                  <p className="ruled handwritten mt-1 text-[1.3rem] break-words whitespace-pre-line text-ink">{recipe.personalNote}</p>
+                  {provenance && <p className="mt-2 text-xs text-ink-soft">{provenance}</p>}
                 </>
               ) : (
                 <p className="mt-2 text-sm leading-relaxed text-ink-soft">
@@ -217,7 +260,6 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
           <GutterShade side="right" />
           <Ingredients recipe={recipe} />
           <Method recipe={recipe} />
-          <PageNumber n={pageNumber + 1} side="right" />
         </section>
       </div>
 
@@ -287,7 +329,7 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
   return (
     <section aria-labelledby="ingredients-heading">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-ink/25 pb-3">
-        <h2 id="ingredients-heading" className="display text-[2.4rem]">
+        <h2 id="ingredients-heading" tabIndex={-1} className="display scroll-mt-28 text-[2.4rem] focus:outline-none">
           Ingredients
         </h2>
         {original !== null ? (
@@ -343,15 +385,18 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
                 <label className="group flex cursor-pointer items-start gap-3.5 py-3 pr-1">
                   <input type="checkbox" checked={done} onChange={() => toggle(ingredient.id)} className="peer sr-only" />
                   <span
-                    className={`mt-0.5 grid h-[1.15rem] w-[1.15rem] shrink-0 place-items-center rounded-[4px] border-[1.5px] transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-moss ${
+                    className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-[4px] border-[1.5px] transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-moss ${
                       done ? 'border-moss bg-moss text-page' : 'border-ink/45 group-hover:border-ink'
                     }`}
                     aria-hidden
                   >
                     {done && <Check size={12} strokeWidth={3} />}
                   </span>
-                  <span className={`text-[1.03rem] leading-snug transition-opacity ${done ? 'text-ink-soft line-through decoration-ink/30 opacity-70' : ''}`}>
-                    {(amount || ingredient.unit) && <strong className="font-semibold">{[amount, ingredient.unit].filter(Boolean).join(' ')} </strong>}
+                  <span
+                    className={`grid flex-1 grid-cols-[minmax(4.75rem,auto)_1fr] gap-x-3 text-[1.03rem] leading-snug transition-opacity sm:grid-cols-[6.5rem_1fr] ${done ? 'text-ink-soft line-through decoration-ink/30 opacity-70' : ''}`}
+                  >
+                    <strong className="font-semibold tabular-nums">{[amount, ingredient.unit].filter(Boolean).join(' ')}</strong>
+                    <span>
                     {ingredient.name}
                     {ingredient.preparationNote && <span className="text-ink-soft">, {ingredient.preparationNote}</span>}
                     {ingredient.keptAsWritten && (
@@ -362,6 +407,7 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
                         as written
                       </span>
                     )}
+                    </span>
                   </span>
                 </label>
               </li>
@@ -426,7 +472,7 @@ function Method({ recipe }: { recipe: Recipe }) {
                     Step {index + 1}
                     {isDone ? ', done' : ''}:{' '}
                   </span>
-                  <span className={`text-[1.03rem] leading-relaxed ${isDone ? 'text-ink-soft line-through decoration-ink/25' : ''}`}>{step.text}</span>
+                  <span className={`max-w-[62ch] text-[1.06rem] leading-relaxed break-words ${isDone ? 'text-ink-soft line-through decoration-ink/25' : ''}`}>{step.text}</span>
                 </button>
               </li>
             )

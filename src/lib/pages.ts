@@ -1,9 +1,11 @@
-import type { Recipe } from '../types/recipe'
+import type { Category, Recipe } from '../types/recipe'
+import { bookOrder } from './book'
 
 /**
- * Page numbers follow the order recipes were written in, like a real
- * notebook. Each recipe takes a two-page spread, so they run 1, 3, 5…
+ * Each recipe's page number in the diary: its place in the book,
+ * filed by section. The same number appears on cards, on the recipe
+ * itself and in the book's contents.
  */
-export function pageNumbers(recipes: Recipe[]): Map<string, number> {
-  return new Map([...recipes].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((r, i) => [r.id, i * 2 + 1]))
+export function pageNumbers(recipes: Recipe[], categories: Category[]): Map<string, number> {
+  return new Map(bookOrder(recipes, categories).map((r, i) => [r.id, i + 1]))
 }
