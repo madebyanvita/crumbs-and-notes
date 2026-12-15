@@ -6,14 +6,21 @@ import { BOOK_PATH, type BookPage } from '../../lib/book'
 import { ALL, UNCATEGORIZED, filterRecipes } from '../../lib/search'
 import { sectionTone } from '../../lib/sections'
 
-type Props = { open: boolean; onClose: () => void; pages: BookPage[]; onTurnTo: (index: number) => void }
+type Props = {
+  open: boolean
+  onClose: () => void
+  pages: BookPage[]
+  onTurnTo: (index: number) => void
+  /** Open with only the favourites showing (the book's Favourites button). */
+  favouritesFirst?: boolean
+}
 
 /**
  * The index at the back of the book, as a side sheet: search, sections,
  * tags and favourites, with every match listed by page. Choosing one turns
  * the book straight to it, so nobody has to leaf through page by page.
  */
-export function IndexDrawer({ open, onClose, pages, onTurnTo }: Props) {
+export function IndexDrawer({ open, onClose, pages, onTurnTo, favouritesFirst = false }: Props) {
   const { state } = useDiary()
   const ref = useRef<HTMLDialogElement>(null)
   const search = useRef<HTMLInputElement>(null)
@@ -27,10 +34,23 @@ export function IndexDrawer({ open, onClose, pages, onTurnTo }: Props) {
     if (!dialog) return
     if (open && !dialog.open) {
       dialog.showModal()
-      search.current?.focus()
+      if (!favouritesFirst) search.current?.focus()
     }
     if (!open && dialog.open) dialog.close()
-  }, [open])
+  }, [open, favouritesFirst])
+
+  // Opening from the Favourites button shows just the hearted recipes.
+  const [openedWith, setOpenedWith] = useState<boolean | null>(null)
+  if (open && openedWith === null) {
+    setOpenedWith(favouritesFirst)
+    if (favouritesFirst) {
+      setFavouritesOnly(true)
+      setCategoryId(ALL)
+      setTagIds([])
+      setQuery('')
+    }
+  }
+  if (!open && openedWith !== null) setOpenedWith(null)
 
   const pageOf = useMemo(() => {
     const map = new Map<string, { index: number; number: number }>()
@@ -118,7 +138,7 @@ export function IndexDrawer({ open, onClose, pages, onTurnTo }: Props) {
           </fieldset>
 
           <fieldset>
-            <legend className="label-caps text-ink-soft">Tags</legend>
+            <legend className="label-caps text-ink-soft">Favourites &amp; tags</legend>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <button
                 type="button"
@@ -144,6 +164,9 @@ export function IndexDrawer({ open, onClose, pages, onTurnTo }: Props) {
               })}
             </div>
           </fieldset>
+          <Link to={{ pathname: '/settings', hash: '#categories' }} className="inline-block text-sm font-semibold text-moss underline decoration-moss/30 underline-offset-4 hover:decoration-moss">
+            Manage categories &amp; tags
+          </Link>
         </div>
 
         <div className="flex items-baseline justify-between border-t border-ink/15 px-6 pt-3 text-sm text-ink-soft" aria-live="polite">

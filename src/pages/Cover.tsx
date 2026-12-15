@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type MouseEvent } from 'react'
+import { prefersReducedMotion } from '../lib/motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { BookOpen, Check, Feather, Pencil, Plus, X } from 'lucide-react'
 import { useDiary } from '../state/DiaryContext'
@@ -7,7 +8,8 @@ import { useToast } from '../components/Toast'
 import { Botanical } from '../components/art/Botanical'
 import { Wash } from '../components/art/Paint'
 import { InkUnderline } from '../components/art/InkCircle'
-import { BOOK_PATH } from '../lib/book'
+import { diaryPath } from '../lib/book'
+import { useMediaQuery } from '../lib/useMediaQuery'
 
 /** How long the cover takes to swing open before the diary appears. */
 const OPEN_MS = 950
@@ -20,6 +22,9 @@ export function Cover() {
   const { state } = useDiary()
   const navigate = useNavigate()
   const [opening, setOpening] = useState(false)
+  // The cover opens My Diary the way Settings says: the book, or the quick list on a phone.
+  const wide = useMediaQuery('(min-width: 768px)')
+  const BOOK_PATH = diaryPath(state.preferences.diaryView, wide)
   const recipeCount = state.recipes.length
   const favouriteCount = state.recipes.filter((r) => r.isFavourite).length
 
@@ -28,7 +33,7 @@ export function Cover() {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return // new tab etc.
     event.preventDefault()
     if (opening) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       navigate(BOOK_PATH)
       return
     }
@@ -68,7 +73,7 @@ export function Cover() {
 
         {/* The diary itself */}
         <section className="order-1 lg:order-2" aria-label="Your diary">
-          <DiaryScene opening={opening} onOpen={openDiary} />
+          <DiaryScene opening={opening} onOpen={openDiary} to={BOOK_PATH} />
         </section>
       </div>
 
@@ -156,13 +161,13 @@ function CoverName() {
   )
 }
 
-function DiaryScene({ opening, onOpen }: { opening: boolean; onOpen: (event: MouseEvent) => void }) {
+function DiaryScene({ opening, onOpen, to }: { opening: boolean; onOpen: (event: MouseEvent) => void; to: string }) {
   const { state } = useDiary()
   const owner = state.preferences.diaryOwner
 
   return (
     <div>
-      <div className="relative mx-auto aspect-[5/4.4] w-full max-w-[36rem] sm:aspect-[5/4] lg:w-[min(100%,calc((100dvh-13.5rem)*1.25))] lg:max-w-[44rem]">
+      <div className="relative mx-auto aspect-[5/4.4] w-full max-md:[overflow-x:clip] max-w-[36rem] sm:aspect-[5/4] lg:w-[min(100%,calc((100dvh-13.5rem)*1.25))] lg:max-w-[44rem]">
         {/* A wash of colour on the page behind */}
         <svg viewBox="0 0 500 400" className="absolute inset-0 h-full w-full" aria-hidden>
           <Wash soft opacity={0.5}>
@@ -177,7 +182,7 @@ function DiaryScene({ opening, onOpen }: { opening: boolean; onOpen: (event: Mou
 
         {/* The book */}
         <Link
-          to={BOOK_PATH}
+          to={to}
           onClick={onOpen}
           aria-label={`Open ${diaryTitle(owner)}`}
           className={`group absolute top-[7%] left-1/2 block h-[84%] w-[64%] transition-transform duration-[950ms] ease-[cubic-bezier(0.55,0.05,0.3,1)] [transform-style:preserve-3d] sm:w-[56%] ${

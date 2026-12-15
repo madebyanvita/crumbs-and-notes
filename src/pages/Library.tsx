@@ -1,14 +1,15 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { BookOpen, Heart, Info, Search, X } from 'lucide-react'
+import { Heart, Info, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useDiary } from '../state/DiaryContext'
 import { ALL, filterRecipes, UNCATEGORIZED, type SortOrder } from '../lib/search'
 import { sectionTone, UNFILED_TONE } from '../lib/sections'
 import { pageNumbers } from '../lib/pages'
 import { RecipeCard } from '../components/RecipeCard'
+import { RecipeRow } from '../components/RecipeRow'
+import { DiaryViewSwitch } from '../components/DiaryViewSwitch'
 import { EmptyState } from '../components/EmptyState'
 import { PageHeading } from '../components/PageHeading'
-import { BOOK_PATH } from '../lib/book'
 import { Botanical } from '../components/art/Botanical'
 import { arrange } from '../lib/collection'
 
@@ -20,15 +21,20 @@ const SORTS: { value: SortOrder; label: string }[] = [
 
 const SPAN = { 4: 'lg:col-span-4', 5: 'lg:col-span-5', 7: 'lg:col-span-7', 8: 'lg:col-span-8' } as const
 
-/** The searchable recipe collection. Also renders the Favourites page. */
-export function Library({ mode }: { mode: 'all' | 'favourites' }) {
+/**
+ * My Diary's Pages and List views: the whole collection, searchable and
+ * filterable, laid out as illustrated pages or as a compact list.
+ */
+export function Library() {
+  const mode = 'all' as const
   const { state, commit } = useDiary()
   const [params, setParams] = useSearchParams()
 
   const query = params.get('q') ?? ''
   const categoryId = params.get('category') ?? ALL
   const tagIds = useMemo(() => (params.get('tags') ?? '').split(',').filter(Boolean), [params])
-  const favouritesOnly = mode === 'favourites' || params.get('favourites') === '1'
+  const favouritesOnly = params.get('favourites') === '1'
+  const layoutList = params.get('layout') === 'list'
   const sort = (SORTS.find((s) => s.value === params.get('sort'))?.value ?? 'recent') as SortOrder
 
   function update(changes: Record<string, string | null>) {
@@ -50,67 +56,42 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
     update({ tags: next.join(',') })
   }
 
-  const scope = mode === 'favourites' ? state.recipes.filter((r) => r.isFavourite) : state.recipes
+  const scope = state.recipes
+  const favouriteCount = state.recipes.filter((r) => r.isFavourite).length
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const activeFilters = (categoryId !== ALL ? 1 : 0) + tagIds.length + (sort !== 'recent' ? 1 : 0)
+  const dismissNotice = () => commit({ type: 'preferences/update', preferences: { storageNoticeDismissed: true } })
   const results = filterRecipes(state.recipes, state.tags, { query, categoryId, tagIds, favouritesOnly, sort })
   const categoryNames = new Map(state.categories.map((c) => [c.id, c.name]))
   const uncategorizedCount = scope.filter((r) => r.categoryId === null).length
-  const hasFilters = query !== '' || categoryId !== ALL || tagIds.length > 0 || (mode === 'all' && favouritesOnly)
+  const hasFilters = query !== '' || categoryId !== ALL || tagIds.length > 0 || favouritesOnly
   const showStorageNotice = mode === 'all' && !state.preferences.storageNoticeDismissed
   const countIn = (id: string) => scope.filter((r) => r.categoryId === id).length
   const pages = pageNumbers(state.recipes, state.categories)
   const layout = arrange(results)
   const begun = state.recipes.length > 0 ? state.recipes.reduce((a, r) => (r.createdAt < a ? r.createdAt : a), state.recipes[0].createdAt) : null
 
-  const clearAll = () => setParams(new URLSearchParams(), { replace: true })
+  // Clearing filters keeps the chosen layout.
+  const clearAll = () => setParams(layoutList ? new URLSearchParams({ layout: 'list' }) : new URLSearchParams(), { replace: true })
 
   return (
     <div>
       <div className="relative [overflow-x:clip] [overflow-clip-margin:1.5rem]">
-        <Botanical
-          name={mode === 'favourites' ? 'cosmos' : 'fern'}
-          className="pointer-events-none absolute -top-6 right-0 hidden h-48 w-auto rotate-[24deg] opacity-90 md:block lg:right-6"
-        />
+        <Botanical name="fern" className="pointer-events-none absolute -top-6 right-0 hidden h-48 w-auto rotate-[24deg] opacity-90 md:block lg:right-6" />
         <PageHeading
-          annotation={mode === 'favourites' ? 'the ones you keep coming back to' : 'my diary, at a glance'}
-          title={mode === 'favourites' ? 'Favourites' : 'Every page'}
-          actions={
-            mode === 'all' && scope.length > 0 ? (
-              <Link to={BOOK_PATH} className="btn-secondary">
-                <BookOpen size={17} aria-hidden /> Back to the book
-              </Link>
-            ) : undefined
-          }
+          annotation={layoutList ? 'the index, at a glance' : 'every page, at a glance'}
+          title="My Diary"
+          className="max-md:!mb-5 max-md:[&_h1]:!text-[2.6rem] max-md:[&_p.handwritten]:hidden"
+          actions={<DiaryViewSwitch current={layoutList ? 'list' : 'pages'} filters={params} />}
         >
-          {mode === 'favourites' ? (
-            <>
-              {scope.length} {scope.length === 1 ? 'recipe' : 'recipes'} marked with a heart.
-            </>
-          ) : (
-            <>
-              {scope.length} {scope.length === 1 ? 'recipe' : 'recipes'} gathered so far
-              {begun && <> · begun {new Date(begun).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</>}
-            </>
-          )}
+          <span className="max-md:hidden">
+            {scope.length} {scope.length === 1 ? 'recipe' : 'recipes'} gathered so far
+            {begun && <> · begun {new Date(begun).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</>}
+          </span>
         </PageHeading>
       </div>
 
-      {showStorageNotice && (
-        <div className="mb-6 flex items-start gap-3 rounded-lg border border-moss/20 bg-moss-light/50 px-4 py-3 text-sm">
-          <Info size={18} className="mt-0.5 shrink-0 text-moss" aria-hidden />
-          <p className="flex-1 text-ink">
-            <strong className="font-semibold">Your diary lives in this browser.</strong> Recipes are saved on this device only and don’t sync to other
-            browsers or devices.
-          </p>
-          <button
-            type="button"
-            className="rounded-full p-1 text-ink-soft hover:bg-white/60"
-            aria-label="Dismiss storage notice"
-            onClick={() => commit({ type: 'preferences/update', preferences: { storageNoticeDismissed: true } })}
-          >
-            <X size={16} aria-hidden />
-          </button>
-        </div>
-      )}
+      {showStorageNotice && <StorageNotice className="mb-6 max-md:hidden" onDismiss={dismissNotice} />}
 
       {/* The finder: a sheet of tracing paper laid over the page */}
       <section aria-label="Find a recipe" className="vellum relative rounded-md px-4 pt-4 pb-5 md:px-6 md:pt-5">
@@ -139,7 +120,7 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
               </button>
             )}
           </div>
-          <div className="flex items-center gap-2 md:pb-1.5">
+          <div className={`flex items-center gap-2 md:pb-1.5 ${filtersOpen ? '' : 'max-md:hidden'}`}>
             <label htmlFor="sort" className="handwritten shrink-0 text-lg text-ink-soft">
               arranged by
             </label>
@@ -158,8 +139,44 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
           </div>
         </div>
 
+        {/* All recipes or just the favourites, one tap either way */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 md:mt-5">
+        <div role="group" aria-label="Show" className="inline-flex rounded-full border border-ink/20 bg-page/70 p-1">
+          <button
+            type="button"
+            aria-pressed={!favouritesOnly}
+            onClick={() => update({ favourites: null })}
+            className={`min-h-10 rounded-full px-4 text-sm font-semibold transition-colors ${!favouritesOnly ? 'bg-ink text-page' : 'text-ink-soft hover:text-ink'}`}
+          >
+            All recipes <span className="font-normal opacity-80">{scope.length}</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={favouritesOnly}
+            onClick={() => update({ favourites: favouritesOnly ? null : '1' })}
+            className={`flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors ${favouritesOnly ? 'bg-rose-deep text-page' : 'text-ink-soft hover:text-ink'}`}
+          >
+            <Heart size={15} aria-hidden className={favouritesOnly ? 'fill-current' : 'text-rose-deep'} /> Favourites{' '}
+            <span className="font-normal opacity-80">{favouriteCount}</span>
+          </button>
+        </div>
+
+        {/* On phones, sorting, sections and tags fold away so the recipes come first. */}
+        <button
+          type="button"
+          className="flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-moss md:hidden"
+          aria-expanded={filtersOpen}
+          aria-controls="more-filters"
+          onClick={() => setFiltersOpen((o) => !o)}
+        >
+          <SlidersHorizontal size={16} aria-hidden /> Filters
+          {activeFilters > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-moss px-1 text-xs text-page">{activeFilters}</span>}
+        </button>
+        </div>
+
+        <div id="more-filters" className={filtersOpen ? '' : 'max-md:hidden'}>
         {/* Sections: divider tabs */}
-        <div className="mt-5">
+        <div className="mt-4">
           <p className="eyebrow mb-2" id="categories-label">
             Categories
           </p>
@@ -204,16 +221,6 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
             aria-labelledby="tags-label"
             className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
           >
-            {mode === 'all' && (
-              <button
-                type="button"
-                aria-pressed={favouritesOnly}
-                onClick={() => update({ favourites: favouritesOnly ? null : '1' })}
-                className={`tag-label shrink-0 ${favouritesOnly ? 'border-rose-deep bg-rose-deep text-page' : 'border-ink/20 bg-blush/70 text-ink hover:border-ink/45'}`}
-              >
-                <Heart size={13} aria-hidden className={favouritesOnly ? 'fill-current' : 'text-rose-deep'} /> Favourites
-              </button>
-            )}
             {state.tags.map((tag) => {
               const active = tagIds.includes(tag.id)
               return (
@@ -230,6 +237,7 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
             })}
           </div>
         </div>
+        </div>
       </section>
 
       {hasFilters && (
@@ -241,32 +249,30 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
         </p>
       )}
 
-      <div className="mt-10">
+      <div className="mt-6 md:mt-10">
         {scope.length === 0 ? (
-          mode === 'favourites' ? (
-            <EmptyState
-              title="No favourites yet"
-              emblem="cosmos"
-              action={
-                <Link to="/diary" className="btn-primary">
-                  Browse my diary
-                </Link>
-              }
-            >
-              Tap the heart on any recipe and it will be tucked in here for safekeeping.
-            </EmptyState>
-          ) : (
-            <EmptyState
-              title="A fresh, blank diary"
-              action={
-                <Link to="/add" className="btn-primary">
-                  Write your first recipe
-                </Link>
-              }
-            >
-              Every good recipe book starts with one page. Write down something you love to cook, or something you cooked last week.
-            </EmptyState>
-          )
+          <EmptyState
+            title="A fresh, blank diary"
+            action={
+              <Link to="/add" className="btn-primary">
+                Write your first recipe
+              </Link>
+            }
+          >
+            Every good recipe book starts with one page. Write down something you love to cook, or something you cooked last week.
+          </EmptyState>
+        ) : favouritesOnly && favouriteCount === 0 ? (
+          <EmptyState
+            title="No favourites yet"
+            emblem="cosmos"
+            action={
+              <button type="button" className="btn-secondary" onClick={() => update({ favourites: null })}>
+                Show all recipes
+              </button>
+            }
+          >
+            Tap the heart on any recipe and it will be tucked in here for safekeeping.
+          </EmptyState>
         ) : results.length === 0 ? (
           <EmptyState
             title="Nothing on these pages"
@@ -281,6 +287,19 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
           </EmptyState>
         ) : (
           <>
+            {layoutList ? (
+              <ul className="page rounded-[3px] px-3 py-1 sm:px-5" aria-label="Recipes">
+                {results.map((recipe) => (
+                  <li key={recipe.id}>
+                    <RecipeRow
+                      recipe={recipe}
+                      pageNumber={pages.get(recipe.id)}
+                      categoryName={recipe.categoryId ? (categoryNames.get(recipe.categoryId) ?? null) : null}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
             <ul className="grid gap-x-7 gap-y-9 md:grid-cols-2 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-11">
               {results.map((recipe, index) => {
                 return (
@@ -296,6 +315,7 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
               })}
               {mode === 'all' && !hasFilters && <BlankPage spare={layout.spare} oddCount={results.length % 2 === 1} />}
             </ul>
+            )}
             {mode === 'all' && !hasFilters && (
               <p className="mt-14 flex items-center justify-center gap-4 text-center md:hidden">
                 <span className="h-px w-12 bg-ink/20" aria-hidden />
@@ -308,6 +328,7 @@ export function Library({ mode }: { mode: 'all' | 'favourites' }) {
           </>
         )}
       </div>
+      {showStorageNotice && <StorageNotice className="mt-8 md:hidden" onDismiss={dismissNotice} />}
     </div>
   )
 }
@@ -361,5 +382,21 @@ function BlankPage({ spare, oddCount }: { spare: number; oddCount: boolean }) {
         <span className="handwritten mt-1 text-lg text-rose-deep">the next recipe is yours to write</span>
       </Link>
     </li>
+  )
+}
+
+/** On phones it sits below the recipes, so the list comes first. */
+function StorageNotice({ className, onDismiss }: { className: string; onDismiss: () => void }) {
+  return (
+    <div className={`flex items-start gap-3 rounded-lg border border-moss/20 bg-moss-light/50 px-4 py-3 text-sm ${className}`}>
+      <Info size={18} className="mt-0.5 shrink-0 text-moss" aria-hidden />
+      <p className="flex-1 text-ink">
+        <strong className="font-semibold">Your diary lives in this browser.</strong> Recipes are saved on this device only and don’t sync to other
+        browsers or devices. You can download a backup in <Link to="/settings#your-data" className="font-semibold text-moss underline underline-offset-2">Settings</Link>.
+      </p>
+      <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-white/60" aria-label="Dismiss storage notice" onClick={onDismiss}>
+        <X size={16} aria-hidden />
+      </button>
+    </div>
   )
 }

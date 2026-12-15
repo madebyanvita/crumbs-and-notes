@@ -1,22 +1,40 @@
+import { useEffect } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
-import { BookOpen, ChefHat, CircleAlert, Feather, Heart, House, Library, Plus, Settings, ShoppingBasket, X } from 'lucide-react'
+import { BookOpen, ChefHat, CircleAlert, Feather, House, Plus, Settings, ShoppingBasket, X } from 'lucide-react'
 import { useDiary } from '../state/DiaryContext'
+import { diaryPath } from '../lib/book'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import { Logo } from './Logo'
 import { PaintDefs } from './art/Paint'
 import { InkCircle } from './art/InkCircle'
 
-const NAV = [
-  { to: '/', label: 'Home', icon: House, end: true },
-  { to: '/diary', label: 'My Diary', icon: BookOpen, end: false },
-  { to: '/categories', label: 'Categories', icon: Library, end: false },
-  { to: '/favourites', label: 'Favourites', icon: Heart, end: false },
-  { to: '/companion', label: 'Kitchen Companion', short: 'Companion', icon: ChefHat, end: false, soon: true },
-  { to: '/shopping-list', label: 'Shopping List', short: 'Shopping', icon: ShoppingBasket, end: false, soon: true },
-] as const
+type NavItem = { to: string; label: string; short?: string; icon: typeof House; end: boolean; soon?: boolean; match?: string }
+
+/** The five places in the app. Adding a recipe is an action (the button in the header), not a place. */
+function navItems(diaryPath: string): NavItem[] {
+  return [
+    { to: '/', label: 'Home', icon: House, end: true },
+    { to: diaryPath, label: 'My Diary', short: 'Diary', icon: BookOpen, end: false, match: '/diary' },
+    { to: '/companion', label: 'Kitchen Companion', short: 'Companion', icon: ChefHat, end: false, soon: true },
+    { to: '/shopping-list', label: 'Shopping List', short: 'Shopping', icon: ShoppingBasket, end: false },
+    { to: '/settings', label: 'Settings', icon: Settings, end: false },
+  ]
+}
 
 export function Layout() {
   const location = useLocation()
-  const { saveError, dismissSaveError, loadStatus } = useDiary()
+  const { state, saveError, dismissSaveError, loadStatus } = useDiary()
+  const { motion, textSize, diaryView } = state.preferences
+  const wide = useMediaQuery('(min-width: 768px)')
+  const NAV = navItems(diaryPath(diaryView, wide))
+  // My Diary stays highlighted in every view of the diary and on a recipe's own page.
+  const inDiary = location.pathname.startsWith('/diary') || location.pathname.startsWith('/recipe/')
+  const isCurrent = (item: NavItem, isActive: boolean) => (item.match ? inDiary : isActive)
+  // Preferences that change the whole page are set on <html>, where the CSS can see them.
+  useEffect(() => {
+    document.documentElement.dataset.motion = motion
+    document.documentElement.dataset.text = textSize
+  }, [motion, textSize])
   // The cover and the open book fill the desktop window and carry their own footer.
   const fullBleed = location.pathname === '/' || location.pathname === '/diary'
 
@@ -46,16 +64,17 @@ export function Layout() {
                   <NavLink
                     to={item.to}
                     end={item.end}
+                    aria-current={item.match && inDiary ? 'page' : undefined}
                     className={({ isActive }) =>
                       `relative flex items-center gap-1.5 px-3 py-2 font-serif text-[1.13rem] font-medium whitespace-nowrap transition-colors ${
-                        isActive ? 'text-ink' : 'soon' in item ? 'text-ink-soft hover:text-ink' : 'text-ink-soft hover:text-ink'
+                        isCurrent(item, isActive) ? 'text-ink' : 'text-ink-soft hover:text-ink'
                       }`
                     }
                   >
                     {({ isActive }) => (
                       <>
-                        {isActive && <InkCircle className="absolute -inset-x-1 -inset-y-0.5 h-[calc(100%+4px)] w-[calc(100%+8px)]" />}
-                        {'short' in item ? (
+                        {isCurrent(item, isActive) && <InkCircle className="absolute -inset-x-1 -inset-y-0.5 h-[calc(100%+4px)] w-[calc(100%+8px)]" />}
+                        {item.short ? (
                           <>
                             <span className="xl:hidden">{item.short}</span>
                             <span className="hidden xl:inline">{item.label}</span>
@@ -63,7 +82,7 @@ export function Layout() {
                         ) : (
                           item.label
                         )}
-                        {'soon' in item && (
+                        {item.soon && (
                           <span className="handwritten -mt-3 -rotate-6 text-[0.95rem] text-rose-deep" title="Coming in a later phase">
                             soon<span className="sr-only">: coming in a later phase</span>
                           </span>
@@ -80,16 +99,6 @@ export function Layout() {
             <Link to="/add" className="btn-primary !py-2.5 max-sm:!px-3" aria-label="Add a recipe">
               <Plus size={17} aria-hidden /> <span className="hidden sm:inline">Add a recipe</span>
             </Link>
-            <NavLink
-              to="/settings"
-              className={({ isActive }) =>
-                `grid h-10 w-10 place-items-center rounded-full transition-colors ${isActive ? 'bg-ink/[0.07] text-ink' : 'text-ink-soft hover:bg-ink/[0.05] hover:text-ink'}`
-              }
-              aria-label="Diary settings"
-              title="Diary settings"
-            >
-              <Settings size={19} strokeWidth={1.6} aria-hidden />
-            </NavLink>
           </div>
         </div>
         {/* A double rule, like the head of a printed page. */}
@@ -135,22 +144,23 @@ export function Layout() {
       {/* Mobile & tablet: a ribbon of tabs along the bottom edge. */}
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] lg:hidden">
         <div className="page mx-2 mb-2 rounded-2xl !shadow-[0_10px_30px_-10px_rgb(52_42_36/0.45)] sm:mx-auto sm:max-w-xl">
-          <ul className="grid grid-cols-6">
+          <ul className="grid grid-cols-5">
             {NAV.map((item) => (
               <li key={item.to}>
                 <NavLink
                   to={item.to}
                   end={item.end}
+                  aria-current={item.match && inDiary ? 'page' : undefined}
                   className={({ isActive }) =>
-                    `relative flex flex-col items-center gap-0.5 px-0.5 pt-2.5 pb-2 text-[0.66rem] font-medium tracking-tight ${isActive ? 'text-ink' : 'text-ink-soft'}`
+                    `relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 pt-2 pb-1.5 text-[0.7rem] font-medium tracking-tight ${isCurrent(item, isActive) ? 'text-ink' : 'text-ink-soft'}`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      {isActive && <InkCircle className="absolute top-1 left-1/2 h-[1.85rem] w-12 -translate-x-1/2" />}
-                      <item.icon size={20} aria-hidden strokeWidth={isActive ? 1.9 : 1.5} />
-                      <span>{'short' in item ? item.short : item.label === 'My Diary' ? 'Diary' : item.label}</span>
-                      {'soon' in item && <span className="sr-only">(coming soon)</span>}
+                      {isCurrent(item, isActive) && <InkCircle className="absolute top-1 left-1/2 h-[1.85rem] w-12 -translate-x-1/2" />}
+                      <item.icon size={21} aria-hidden strokeWidth={isCurrent(item, isActive) ? 1.9 : 1.5} />
+                      <span>{item.short ?? item.label}</span>
+                      {item.soon && <span className="sr-only">(coming soon)</span>}
                     </>
                   )}
                 </NavLink>

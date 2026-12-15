@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ChefHat, ShoppingBasket } from 'lucide-react'
+import { ChefHat } from 'lucide-react'
 import { PageHeading } from '../components/PageHeading'
 import { Botanical } from '../components/art/Botanical'
 
@@ -10,22 +10,11 @@ const FEATURES = {
     title: 'Kitchen Companion',
     intro: 'A cooking companion that works with the recipes in your diary.',
     points: [
-      'Plan a dinner from recipes you’ve actually saved',
-      'Scale them to the number of guests',
-      'Compare them with what’s already in your pantry',
-      'Build a shopping list that you review and approve before anything is saved',
-    ],
-  },
-  'shopping-list': {
-    icon: ShoppingBasket,
-    annotation: 'for the next trip to the shops',
-    title: 'Shopping List',
-    intro: 'A list built from your recipes, grouped the way you shop.',
-    points: [
-      'Add ingredients from any recipe',
-      'Combine matching items without mixing incompatible units',
-      'Group by Produce, Dairy, Pantry and more',
-      'Tick items off as you shop, all saved in this browser',
+      'Find recipes in your own diary (“something quick with spinach”)',
+      'Suggest what to cook from the ingredients you have',
+      'Scale recipes and suggest substitutions, clearly marked as suggestions',
+      'Plan meals and compare them with your pantry',
+      'Turn a plan into one combined shopping list that you review first',
     ],
   },
 } as const

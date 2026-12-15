@@ -14,6 +14,8 @@ import { ILLUSTRATION_INFO } from '../lib/artwork'
 import { attribution, composition } from '../lib/composition'
 import { Clipping, IngredientStudy, Plate } from '../components/recipe/RecipeParts'
 import { FavouriteButton } from '../components/FavouriteButton'
+import { ShareDialog } from '../components/ShareDialog'
+import { AddToShoppingList } from '../components/AddToShoppingList'
 import { SampleBadge } from '../components/SampleBadge'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmptyState } from '../components/EmptyState'
@@ -52,6 +54,7 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
   const navigate = useNavigate()
   const toast = useToast()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [sharing, setSharing] = useState(false)
   // Opened from the book? Then "back" returns to the same page of the book.
   const from = (useLocation().state as { from?: unknown } | null)?.from
   const backTo = typeof from === 'string' && from.startsWith('/diary') ? from : `${BOOK_PATH}?recipe=${recipe.id}`
@@ -75,24 +78,22 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
 
   return (
     <article>
-      {/* Toolbar */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-        <Link to={backTo} className="btn-ghost !pl-2">
-          <ArrowLeft size={17} aria-hidden /> Back to the diary
+      {/* Toolbar: one compact row on phones */}
+      <div className="mb-8 flex items-center justify-between gap-2 max-sm:mb-6">
+        <Link to={backTo} className="btn-ghost !pl-2 max-sm:!px-2">
+          <ArrowLeft size={17} aria-hidden /> Back<span className="max-sm:hidden"> to the diary</span>
         </Link>
-        <div className="flex flex-wrap gap-2">
-          <FavouriteButton recipe={recipe} withLabel />
-          <Link to={`/recipe/${recipe.id}/edit`} className="btn-secondary">
-            <Pencil size={15} aria-hidden /> Edit
-          </Link>
-          <button type="button" className="btn-secondary" disabled title="Sharing arrives in a later phase" aria-describedby="share-soon">
-            <Share2 size={15} aria-hidden /> Share
-            <span id="share-soon" className="text-xs font-normal text-ink-soft">
-              (soon)
-            </span>
+        <div className="flex flex-wrap justify-end gap-2 max-sm:gap-1">
+          <FavouriteButton recipe={recipe} withLabel className="max-sm:hidden" />
+          <FavouriteButton recipe={recipe} className="sm:hidden" />
+          <button type="button" className="btn-secondary max-sm:!px-3" onClick={() => setSharing(true)} aria-label="Share this recipe">
+            <Share2 size={15} aria-hidden /> <span className="max-sm:hidden">Share</span>
           </button>
-          <button type="button" className="btn-ghost" onClick={() => setConfirmingDelete(true)}>
-            <Trash2 size={15} aria-hidden /> Delete
+          <Link to={`/recipe/${recipe.id}/edit`} className="btn-secondary max-sm:!px-3" aria-label="Edit this recipe">
+            <Pencil size={15} aria-hidden /> <span className="max-sm:hidden">Edit</span>
+          </Link>
+          <button type="button" className="btn-ghost max-sm:!px-3" onClick={() => setConfirmingDelete(true)} aria-label="Delete this recipe">
+            <Trash2 size={15} aria-hidden /> <span className="max-sm:hidden">Delete</span>
           </button>
         </div>
       </div>
@@ -100,12 +101,14 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
       {/* The open diary: two pages, bound in the same green cloth as the book */}
       <div className="relative">
       <div className="absolute -inset-x-3 -inset-y-2.5 hidden rounded-lg bg-[#5c6a4b] shadow-[0_30px_50px_-28px_rgb(52_42_36/0.7)] lg:block" aria-hidden />
-      <div className="relative grid lg:grid-cols-2">
-        {/* Left page: the story */}
-        <section
-          className="page relative rounded-t-[4px] px-5 pt-12 pb-16 sm:px-10 lg:rounded-l-[4px] lg:rounded-tr-none lg:pr-12 lg:pl-14"
-          aria-label="About this recipe"
-        >
+      {/*
+        On large screens: a two-page spread, the story on the left and the cooking on the right.
+        On phones and tablets the same pieces stack so the cooking comes straight after the
+        title: title and facts, then ingredients and method, then the picture and notes.
+      */}
+      <div className="relative grid lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+        {/* Left page, top: the title */}
+        <header className="page relative rounded-t-[4px] px-5 pt-12 pb-2 sm:px-10 lg:col-start-1 lg:row-start-1 lg:rounded-tr-none lg:rounded-bl-none lg:pr-12 lg:pl-14">
           <GutterShade side="left" />
           {/* section divider tab on the page edge */}
           <div className="absolute -top-4 left-6 sm:left-10 lg:left-14">
@@ -133,8 +136,8 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
           </h1>
           {recipe.description && <p className="mt-4 font-serif text-[1.35rem] leading-snug text-ink-soft italic">{recipe.description}</p>}
 
-          {/* On phones and tablets the cooking is far below, so the essentials and a shortcut come first. */}
-          <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.95rem] text-ink lg:hidden">
+          {/* On phones and tablets the specimen label sits further down, so the essentials come first. */}
+          <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 pb-4 text-[0.95rem] text-ink lg:hidden">
             {recipe.prepTime !== null && (
               <span>
                 <span className="text-ink-soft">Prep</span> <strong className="font-semibold">{formatMinutes(recipe.prepTime)}</strong>
@@ -150,23 +153,16 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
                 <span className="text-ink-soft">Serves</span> <strong className="font-semibold">{recipe.servings}</strong>
               </span>
             )}
-            <a
-              href="#ingredients-heading"
-              onClick={(event) => {
-                // The router owns the URL, so scroll (and move focus) ourselves.
-                event.preventDefault()
-                const heading = document.getElementById('ingredients-heading')
-                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                heading?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
-                heading?.focus({ preventScroll: true })
-              }}
-              className="font-semibold text-moss underline underline-offset-4"
-            >
-              Jump to ingredients
-            </a>
           </p>
+        </header>
 
-          <figure className={layout === 'note' ? 'mt-6' : 'mt-8'}>
+        {/* Left page, below the title: picture, facts, tags and notes */}
+        <section
+          className="page relative order-last rounded-b-[4px] border-t border-dashed border-ink/15 px-5 pt-4 pb-16 sm:px-10 lg:order-none lg:col-start-1 lg:row-start-2 lg:rounded-tl-none lg:rounded-br-none lg:border-t-0 lg:pr-12 lg:pl-14"
+          aria-label="About this recipe"
+        >
+          <GutterShade side="left" />
+          <figure className={layout === 'note' ? 'mt-6' : 'mt-6 lg:mt-8'}>
             {layout === 'clipping' ? (
               <Clipping recipe={recipe} tilt={-1.4} className="mx-auto w-[min(88%,28rem)]" />
             ) : layout === 'illustrated' ? (
@@ -250,7 +246,7 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
 
         {/* Right page: the cooking */}
         <section
-          className="page relative rounded-b-[4px] border-t border-dashed border-ink/15 px-5 pt-12 pb-16 sm:px-10 lg:rounded-r-[4px] lg:rounded-bl-none lg:border-t-0 lg:pr-14 lg:pl-12"
+          className="page relative border-t border-dashed border-ink/15 px-5 pt-8 pb-12 sm:px-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:rounded-r-[4px] lg:border-t-0 lg:pt-12 lg:pb-16 lg:pr-14 lg:pl-12"
           aria-label="Ingredients and method"
         >
           <GutterShade side="right" />
@@ -259,6 +255,7 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
       </div>
       </div>
 
+      <ShareDialog recipe={recipe} open={sharing} onClose={() => setSharing(false)} />
       <ConfirmDialog
         open={confirmingDelete}
         title={`Delete “${recipe.title}”?`}
@@ -392,7 +389,7 @@ function Ingredients({ recipe, ticks }: { recipe: Recipe; ticks: Ticks }) {
           <div className="flex items-center gap-1 rounded-full border border-ink/20 bg-page p-1" role="group" aria-label="Adjust servings">
             <button
               type="button"
-              className="grid h-8 w-8 place-items-center rounded-full text-ink hover:bg-ink/[0.06] disabled:opacity-35"
+              className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-ink/[0.06] disabled:opacity-35"
               onClick={() => setServings((s) => Math.max(MIN_SERVINGS, s - 1))}
               disabled={servings <= MIN_SERVINGS}
               aria-label="Fewer servings"
@@ -404,7 +401,7 @@ function Ingredients({ recipe, ticks }: { recipe: Recipe; ticks: Ticks }) {
             </span>
             <button
               type="button"
-              className="grid h-8 w-8 place-items-center rounded-full text-ink hover:bg-ink/[0.06] disabled:opacity-35"
+              className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-ink/[0.06] disabled:opacity-35"
               onClick={() => setServings((s) => Math.min(MAX_SERVINGS, s + 1))}
               disabled={servings >= MAX_SERVINGS}
               aria-label="More servings"
@@ -441,12 +438,12 @@ function Ingredients({ recipe, ticks }: { recipe: Recipe; ticks: Ticks }) {
                 <label className="group flex cursor-pointer items-start gap-3.5 py-3 pr-1">
                   <input type="checkbox" checked={done} onChange={() => toggle(ingredient.id)} className="peer sr-only" />
                   <span
-                    className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-[4px] border-[1.5px] transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-moss ${
+                    className={`mt-px grid h-6 w-6 shrink-0 place-items-center rounded-[5px] border-[1.5px] transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-moss ${
                       done ? 'border-moss bg-moss text-page' : 'border-ink/45 group-hover:border-ink'
                     }`}
                     aria-hidden
                   >
-                    {done && <Check size={12} strokeWidth={3} />}
+                    {done && <Check size={14} strokeWidth={3} />}
                   </span>
                   <span
                     className={`grid flex-1 grid-cols-[5.75rem_1fr] gap-x-3 text-[1.03rem] leading-snug transition-opacity sm:grid-cols-[6.5rem_1fr] ${done ? 'text-ink-soft line-through decoration-ink/30 opacity-70' : ''}`}
@@ -471,11 +468,14 @@ function Ingredients({ recipe, ticks }: { recipe: Recipe; ticks: Ticks }) {
           })}
         </ul>
       )}
-      {checked.size > 0 && (
-        <button type="button" className="mt-2 text-sm font-semibold text-moss underline underline-offset-2" onClick={ticks.clear}>
-          Clear ticks
-        </button>
-      )}
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        {recipe.ingredients.length > 0 && <AddToShoppingList recipe={recipe} servings={original !== null ? servings : null} />}
+        {checked.size > 0 && (
+          <button type="button" className="min-h-10 text-sm font-semibold text-moss underline underline-offset-2" onClick={ticks.clear}>
+            Clear ticks
+          </button>
+        )}
+      </div>
     </section>
   )
 }

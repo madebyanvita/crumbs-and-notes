@@ -1,39 +1,46 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
-import { useDiary } from '../state/DiaryContext'
-import { checkName } from '../state/diaryReducer'
-import { newId } from '../lib/ids'
-import { UNCATEGORIZED } from '../lib/search'
-import { PageHeading } from '../components/PageHeading'
-import { Botanical } from '../components/art/Botanical'
-import { sectionTone, UNFILED_TONE } from '../lib/sections'
-import { ConfirmDialog } from '../components/ConfirmDialog'
-import { useToast } from '../components/Toast'
-import type { SaveResult } from '../lib/storage'
+import { ArrowDown, ArrowUp, Check, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { useDiary } from '../../state/DiaryContext'
+import { checkName } from '../../state/diaryReducer'
+import { newId } from '../../lib/ids'
+import { UNCATEGORIZED } from '../../lib/search'
+import { Botanical } from '../art/Botanical'
+import { sectionTone, UNFILED_TONE } from '../../lib/sections'
+import { ConfirmDialog } from '../ConfirmDialog'
+import { useToast } from '../Toast'
+import { ChooseRecipes } from './ChooseRecipes'
+import type { SaveResult } from '../../lib/storage'
 
 type Item = { id: string; name: string }
 
-export function Categories() {
+/**
+ * Settings → Your diary: the categories (the book's sections, in order) and
+ * the tags. Removing either never deletes a recipe.
+ */
+export function CategoriesAndTags() {
   const { state, commit } = useDiary()
   const uncategorized = state.recipes.filter((r) => r.categoryId === null).length
+  const [choosing, setChoosing] = useState<Item | null>(null)
 
   return (
-    <div>
-      <PageHeading annotation="the index at the back of the book" title="Categories & Tags">
-        Categories are the sections of your diary, each with its own divider. Tags are little labels you can tie to any recipe, as many as you like.
-      </PageHeading>
-
-      <div className="grid items-start gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+    <div className="grid items-start gap-8 xl:grid-cols-[1.15fr_1fr]">
         <ManageList
           kind="category"
           heading="Categories"
-          note="the dividers in your diary"
+          note="the sections of your book, in order"
           items={state.categories}
           countFor={(id) => state.recipes.filter((r) => r.categoryId === id).length}
-          linkFor={(id) => `/diary?category=${id}`}
-          onAdd={(name) => commit({ type: 'category/add', category: { id: newId('cat'), name } })}
+          linkFor={(id) => `/diary/pages?category=${id}`}
+          onAdd={(name) => {
+            const category = { id: newId('cat'), name }
+            const result = commit({ type: 'category/add', category })
+            if (result.ok) setChoosing(category)
+            return result
+          }}
           onRename={(id, name) => commit({ type: 'category/rename', id, name })}
+          onMove={(id, direction) => commit({ type: 'category/move', id, direction })}
+          onChoose={setChoosing}
           onRemove={(id) => commit({ type: 'category/remove', id })}
           removeExplanation={(count) =>
             count === 0
@@ -42,15 +49,15 @@ export function Categories() {
           }
           footer={
             uncategorized > 0 && (
-              <li className="flex items-center gap-3 px-5 py-3 text-ink-soft">
+              <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-ink-soft sm:px-5">
                 <SectionSwatch id={null} />
-                <Link to={`/diary?category=${UNCATEGORIZED}`} className="flex-1 font-serif text-[1.3rem] italic hover:underline">
+                <Link to={`/diary/pages?category=${UNCATEGORIZED}`} className="min-w-0 flex-1 font-serif text-[1.3rem] italic hover:underline">
                   Uncategorized
                 </Link>
                 <span className="text-sm">
                   {uncategorized} {uncategorized === 1 ? 'recipe' : 'recipes'}
                 </span>
-                <span className="w-[4.5rem]" aria-hidden />
+                <p className="w-full pl-[3.75rem] text-sm">Always the last section. Open a recipe and choose Edit to file it somewhere.</p>
               </li>
             )
           }
@@ -69,7 +76,7 @@ export function Categories() {
             count === 0 ? 'No recipes use this tag.' : `It will be taken off ${count} ${count === 1 ? 'recipe' : 'recipes'}. The recipes stay.`
           }
         />
-      </div>
+      <ChooseRecipes category={choosing} onClose={() => setChoosing(null)} />
     </div>
   )
 }
@@ -83,12 +90,16 @@ type ManageListProps = {
   linkFor: (id: string) => string
   onAdd: (name: string) => SaveResult
   onRename: (id: string, name: string) => SaveResult
+  /** Categories only: open the checklist of recipes filed here. */
+  onChoose?: (item: Item) => void
+  /** Categories only: move one place earlier (-1) or later (1). */
+  onMove?: (id: string, direction: -1 | 1) => SaveResult
   onRemove: (id: string) => SaveResult
   removeExplanation: (count: number) => string
   footer?: React.ReactNode
 }
 
-function ManageList({ kind, heading, note, items, countFor, linkFor, onAdd, onRename, onRemove, removeExplanation, footer }: ManageListProps) {
+function ManageList({ kind, heading, note, items, countFor, linkFor, onAdd, onRename, onChoose, onMove, onRemove, removeExplanation, footer }: ManageListProps) {
   const toast = useToast()
   const [newName, setNewName] = useState('')
   const [addError, setAddError] = useState<string | null>(null)
@@ -96,6 +107,7 @@ function ManageList({ kind, heading, note, items, countFor, linkFor, onAdd, onRe
   const [editName, setEditName] = useState('')
   const [editError, setEditError] = useState<string | null>(null)
   const [removing, setRemoving] = useState<Item | null>(null)
+  const [moved, setMoved] = useState('')
 
   function add(event: FormEvent) {
     event.preventDefault()
@@ -119,6 +131,12 @@ function ManageList({ kind, heading, note, items, countFor, linkFor, onAdd, onRe
     setEditError(null)
   }
 
+  function move(item: Item, direction: -1 | 1) {
+    const result = onMove?.(item.id, direction)
+    if (result && !result.ok) toast(result.message, 'error')
+    else setMoved(`${item.name} moved ${direction < 0 ? 'earlier' : 'later'}`)
+  }
+
   function confirmRemove() {
     if (!removing) return
     const result = onRemove(removing.id)
@@ -133,10 +151,10 @@ function ManageList({ kind, heading, note, items, countFor, linkFor, onAdd, onRe
     <section className={`page relative rounded-[3px] ${kind === 'tag' ? 'lg:rotate-[0.4deg]' : ''}`} aria-labelledby={`${kind}-heading`}>
       <span className="hinge -top-1.5 left-10 -rotate-3" aria-hidden />
       <span className="hinge -top-1.5 right-10 rotate-2" aria-hidden />
-      <div className="flex items-end justify-between gap-3 border-b border-ink/25 px-5 pt-6 pb-3">
-        <h2 id={`${kind}-heading`} className="display text-[2.2rem]">
+      <div className="flex items-end justify-between gap-3 border-b border-ink/25 px-4 pt-6 pb-3 sm:px-5">
+        <h3 id={`${kind}-heading`} className="display text-[2rem]">
           {heading}
-        </h2>
+        </h3>
         <p className="handwritten pb-1 text-right text-[1rem] text-rose-deep">{note}</p>
       </div>
       <ul className={kind === 'category' ? 'divide-y divide-dotted divide-ink/15' : 'divide-y divide-dotted divide-ink/15'}>
@@ -179,28 +197,66 @@ function ManageList({ kind, heading, note, items, countFor, linkFor, onAdd, onRe
               </li>
             )
           }
+          const at = items.indexOf(item)
           return (
-            <li key={item.id} className="flex items-center gap-3 px-5 py-2.5">
+            <li key={item.id} className="flex items-center gap-2 px-3 py-2 sm:gap-3 sm:px-5">
               {kind === 'category' ? (
                 <>
                   <SectionSwatch id={item.id} />
-                  <Link to={linkFor(item.id)} className="flex-1 py-1 font-serif text-[1.3rem] font-medium hover:underline hover:underline-offset-4">
-                    {item.name}
-                  </Link>
+                  <span className="min-w-0 flex-1">
+                    <Link to={linkFor(item.id)} className="block py-1 font-serif text-[1.25rem] leading-tight font-medium break-words hover:underline hover:underline-offset-4">
+                      {item.name}
+                    </Link>
+                    <span className="block text-sm text-ink-soft">
+                      {count} {count === 1 ? 'recipe' : 'recipes'}
+                      {onChoose && (
+                        <>
+                          {' · '}
+                          <button type="button" className="font-semibold text-moss underline underline-offset-2" onClick={() => onChoose(item)}>
+                            Choose recipes<span className="sr-only"> for {item.name}</span>
+                          </button>
+                        </>
+                      )}
+                    </span>
+                  </span>
                 </>
               ) : (
-                <span className="flex-1 py-1">
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-1">
                   <Link to={linkFor(item.id)} className="tag-label border-ink/25 bg-page text-ink hover:border-ink/55">
                     {item.name}
                   </Link>
+                  <span className="text-sm text-ink-soft">
+                    {count} {count === 1 ? 'recipe' : 'recipes'}
+                  </span>
                 </span>
               )}
-              <span className="w-20 shrink-0 text-right text-sm text-ink-soft">
-                {count} {count === 1 ? 'recipe' : 'recipes'}
-              </span>
+              {onMove && (
+                <span className="flex shrink-0">
+                  <button
+                    type="button"
+                    className="grid h-10 w-9 place-items-center rounded-full text-ink-soft hover:bg-ink/[0.06] hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
+                    aria-label={`Move ${item.name} earlier in the book`}
+                    title="Move earlier"
+                    disabled={at === 0}
+                    onClick={() => move(item, -1)}
+                  >
+                    <ArrowUp size={16} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="grid h-10 w-9 place-items-center rounded-full text-ink-soft hover:bg-ink/[0.06] hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
+                    aria-label={`Move ${item.name} later in the book`}
+                    title="Move later"
+                    disabled={at === items.length - 1}
+                    onClick={() => move(item, 1)}
+                  >
+                    <ArrowDown size={16} aria-hidden />
+                  </button>
+                </span>
+              )}
               <button
                 type="button"
-                className="rounded-full p-2 text-ink-soft hover:bg-ink/[0.06] hover:text-ink"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-ink/[0.06] hover:text-ink"
                 aria-label={`Rename ${item.name}`}
                 title="Rename"
                 onClick={() => {
@@ -213,7 +269,7 @@ function ManageList({ kind, heading, note, items, countFor, linkFor, onAdd, onRe
               </button>
               <button
                 type="button"
-                className="rounded-full p-2 text-ink-soft hover:bg-blush hover:text-rose-deep"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-blush hover:text-rose-deep"
                 aria-label={`Remove ${item.name}`}
                 title="Remove"
                 onClick={() => setRemoving(item)}
@@ -225,6 +281,9 @@ function ManageList({ kind, heading, note, items, countFor, linkFor, onAdd, onRe
         })}
         {footer}
       </ul>
+      <p className="sr-only" aria-live="polite">
+        {moved}
+      </p>
 
       <form onSubmit={add} className="border-t border-ink/25 bg-cream/60 px-5 pt-4 pb-5">
         <label htmlFor={inputId} className="field-label">

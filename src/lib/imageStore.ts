@@ -63,6 +63,17 @@ export async function putImage(blob: Blob): Promise<string> {
   return key
 }
 
+/** Put a photo back under a known key (used when restoring a backup). */
+export async function putImageAt(key: string, blob: Blob): Promise<void> {
+  await run('readwrite', (store) => store.put(blob, key))
+}
+
+/** Every stored photo key, for backups. */
+export async function listImageKeys(): Promise<string[]> {
+  const keys = await run<IDBValidKey[]>('readonly', (store) => store.getAllKeys())
+  return keys.filter((k): k is string => typeof k === 'string')
+}
+
 export async function getImage(key: string): Promise<Blob | null> {
   const result = await run<unknown>('readonly', (store) => store.get(key))
   return result instanceof Blob ? result : null

@@ -1,4 +1,4 @@
-import type { Category, DiaryState, Recipe, Tag } from '../types/recipe'
+import type { Category, DiaryState, Recipe, ShoppingItem, Tag } from '../types/recipe'
 import { sameName } from '../lib/text'
 
 export type DiaryAction =
@@ -8,12 +8,21 @@ export type DiaryAction =
   | { type: 'recipe/toggleFavourite'; id: string }
   | { type: 'category/add'; category: Category }
   | { type: 'category/rename'; id: string; name: string }
+  /**
+   * Files exactly these recipes in the category. Recipes that were in it and
+   * aren't listed move to Uncategorized; no recipe is ever deleted.
+   */
+  | { type: 'category/assign'; id: string; recipeIds: string[] }
+  /** Moves a category one place earlier or later, which reorders the book's sections. */
+  | { type: 'category/move'; id: string; direction: -1 | 1 }
   /** Recipes in the category become uncategorized; they are never deleted. */
   | { type: 'category/remove'; id: string }
   | { type: 'tag/add'; tag: Tag }
   | { type: 'tag/rename'; id: string; name: string }
   /** The tag is removed from every recipe that carries it. */
   | { type: 'tag/remove'; id: string }
+  /** The shopping list is edited as a whole (see lib/shopping.ts for the logic). */
+  | { type: 'shopping/replace'; items: ShoppingItem[] }
   | { type: 'preferences/update'; preferences: Partial<DiaryState['preferences']> }
   | { type: 'diary/replace'; state: DiaryState }
 
@@ -29,7 +38,12 @@ export function diaryReducer(state: DiaryState, action: DiaryAction): DiaryState
       }
 
     case 'recipe/delete':
-      return { ...state, recipes: state.recipes.filter((r) => r.id !== action.id) }
+      return {
+        ...state,
+        recipes: state.recipes.filter((r) => r.id !== action.id),
+        // Items stay on the shopping list (they may still be needed); they just stop pointing at the recipe.
+        shopping: state.shopping.map((i) => (i.recipeIds.includes(action.id) ? { ...i, recipeIds: i.recipeIds.filter((id) => id !== action.id) } : i)),
+      }
 
     case 'recipe/toggleFavourite':
       return {
@@ -45,6 +59,25 @@ export function diaryReducer(state: DiaryState, action: DiaryAction): DiaryState
         ...state,
         categories: state.categories.map((c) => (c.id === action.id ? { ...c, name: action.name } : c)),
       }
+
+    case 'category/assign': {
+      const chosen = new Set(action.recipeIds)
+      return {
+        ...state,
+        recipes: state.recipes.map((r) =>
+          chosen.has(r.id) ? (r.categoryId === action.id ? r : { ...r, categoryId: action.id }) : r.categoryId === action.id ? { ...r, categoryId: null } : r,
+        ),
+      }
+    }
+
+    case 'category/move': {
+      const from = state.categories.findIndex((c) => c.id === action.id)
+      const to = from + action.direction
+      if (from < 0 || to < 0 || to >= state.categories.length) return state
+      const categories = [...state.categories]
+      ;[categories[from], categories[to]] = [categories[to], categories[from]]
+      return { ...state, categories }
+    }
 
     case 'category/remove':
       return {
@@ -67,6 +100,9 @@ export function diaryReducer(state: DiaryState, action: DiaryAction): DiaryState
           r.tags.includes(action.id) ? { ...r, tags: r.tags.filter((id) => id !== action.id) } : r,
         ),
       }
+
+    case 'shopping/replace':
+      return { ...state, shopping: action.items }
 
     case 'preferences/update':
       return { ...state, preferences: { ...state.preferences, ...action.preferences } }

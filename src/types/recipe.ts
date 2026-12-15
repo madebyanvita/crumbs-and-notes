@@ -77,6 +77,11 @@ export const RecipeSchema = z.object({
   updatedAt: z.string(),
   createdBy: z.enum(CREATED_BY),
   importMethod: z.enum(IMPORT_METHODS),
+  /**
+   * For a copy saved from someone's share link: who shared it (only if they
+   * chose to add their name) and when. The copy is independent of the original.
+   */
+  sharedFrom: z.object({ by: z.string().nullable(), at: z.string() }).nullable().optional(),
 })
 export type Recipe = z.infer<typeof RecipeSchema>
 
@@ -92,12 +97,40 @@ export const TagSchema = z.object({
 })
 export type Tag = z.infer<typeof TagSchema>
 
+export const DIARY_VIEWS = ['auto', 'book', 'pages', 'list'] as const
+export type DiaryView = (typeof DIARY_VIEWS)[number]
+
 export const PreferencesSchema = z.object({
   /** Shown on the cover as "<name>'s Recipe Diary". Empty → "My Recipe Diary". */
   diaryOwner: z.string(),
   storageNoticeDismissed: z.boolean(),
+  /** How My Diary opens. 'auto': the book on large screens, the quick list on phones. */
+  diaryView: z.enum(DIARY_VIEWS).default('auto'),
+  /** 'system' follows the device's reduced-motion setting; 'reduced' always keeps motion to a minimum. */
+  motion: z.enum(['system', 'reduced']).default('system'),
+  /** Larger text, e.g. for reading a recipe from across the kitchen. */
+  textSize: z.enum(['standard', 'large']).default('standard'),
 })
 export type Preferences = z.infer<typeof PreferencesSchema>
+
+export const AISLES = ['produce', 'dairy', 'meat', 'bakery', 'pantry', 'spices', 'frozen', 'other'] as const
+export type Aisle = (typeof AISLES)[number]
+
+/** One line on the shopping list. Amounts from several recipes are combined when they share a name and unit. */
+export const ShoppingItemSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  quantity: z.number().positive().finite().nullable(),
+  /** Vague amounts, as written ("a pinch"); kept for every recipe that asked. */
+  quantityText: z.string().nullable(),
+  unit: z.string().nullable(),
+  aisle: z.enum(AISLES),
+  /** The recipes this is for (ids). Empty for things added by hand. */
+  recipeIds: z.array(z.string()),
+  checked: z.boolean(),
+  addedAt: z.string(),
+})
+export type ShoppingItem = z.infer<typeof ShoppingItemSchema>
 
 export const DIARY_SCHEMA_VERSION = 1
 
@@ -107,5 +140,7 @@ export const DiaryStateSchema = z.object({
   categories: z.array(CategorySchema),
   tags: z.array(TagSchema),
   preferences: PreferencesSchema,
+  /** The shopping list. Older diaries without one start with an empty list. */
+  shopping: z.array(ShoppingItemSchema).default([]),
 })
 export type DiaryState = z.infer<typeof DiaryStateSchema>

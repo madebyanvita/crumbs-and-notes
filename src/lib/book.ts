@@ -7,6 +7,16 @@ export const BOOK_PATH = '/diary'
 export const OVERVIEW_PATH = '/diary/pages'
 
 /**
+ * Where My Diary opens, following the view chosen in Settings. 'auto' opens
+ * the book where there's room for it and the quick list on a phone, so
+ * nobody has to turn page after page on a small screen to find a recipe.
+ */
+export function diaryPath(view: 'auto' | 'book' | 'pages' | 'list', wide: boolean): string {
+  const resolved = view === 'auto' ? (wide ? 'book' : 'list') : view
+  return resolved === 'book' ? BOOK_PATH : resolved === 'pages' ? OVERVIEW_PATH : `${OVERVIEW_PATH}?layout=list`
+}
+
+/**
  * The diary as a bound book.
  *
  * Recipes are filed by section (category, in the order the user keeps

@@ -288,7 +288,8 @@ export function createSeedState(): DiaryState {
     recipes: createSampleRecipes(),
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
     tags: STARTER_TAGS.map((t) => ({ ...t })),
-    preferences: { diaryOwner: '', storageNoticeDismissed: false },
+    preferences: { diaryOwner: '', storageNoticeDismissed: false, diaryView: 'auto', motion: 'system', textSize: 'standard' },
+    shopping: [],
   }
 }
 

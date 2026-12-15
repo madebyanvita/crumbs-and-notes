@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, LayoutGrid, ListOrdered, Search } from 'lucide-react'
+import { Navigate, useSearchParams } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, Heart, ListOrdered, Search } from 'lucide-react'
 import { useDiary } from '../state/DiaryContext'
 import { buildBook, OVERVIEW_PATH, pageOfRecipe, type BookPage, type ContentsCapacity } from '../lib/book'
 import { UNCATEGORIZED } from '../lib/search'
 import { sectionTone } from '../lib/sections'
 import { useMediaQuery } from '../lib/useMediaQuery'
+import { useReducedMotion } from '../lib/motion'
+import { DiaryViewSwitch } from '../components/DiaryViewSwitch'
 import { BookPageView, type Side } from '../components/book/BookPages'
 import { IndexDrawer } from '../components/book/IndexDrawer'
 
@@ -30,10 +32,10 @@ export function DiaryBook() {
   const wide = useMediaQuery('(min-width: 1024px)')
   const capacity = useContentsCapacity(wide)
   const book = useMemo(() => buildBook(state.recipes, state.categories, capacity), [state.recipes, state.categories, capacity])
-  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const reduceMotion = useReducedMotion()
   const [turn, setTurn] = useState<Turn | null>(null)
-  const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
-  const [indexOpen, setIndexOpen] = useState(false)
+  const [slide, setSlide] = useState<{ dir: 'next' | 'prev'; to: number } | null>(null)
+  const [indexOpen, setIndexOpen] = useState<false | true | 'favourites'>(false)
 
   const last = book.pages.length - 1
   // ?category= opens the book at that section's first page (links from Categories and recipes use it).
@@ -50,6 +52,11 @@ export function DiaryBook() {
   const canPrev = at > 0
   const canNext = at + step <= last
 
+  // The router applies the new ?page= as a low-priority update, a moment after the turn
+  // finishes. Keep the turned leaf in place until the new page has arrived, then let go of
+  // it in the same render, so the old spread never flashes back for a frame.
+  if (turn && at === turn.to) setTurn(null)
+
   const settle = useCallback((target: number) => setParams({ page: String(target) }, { replace: true }), [setParams])
 
   const turnTo = useCallback(
@@ -64,7 +71,7 @@ export function DiaryBook() {
       } else if (wide) {
         setTurn({ from: at, to: dest, dir })
       } else {
-        setSlide(dir)
+        setSlide({ dir, to: dest })
         settle(dest)
       }
     },
@@ -133,12 +140,16 @@ export function DiaryBook() {
           <button type="button" className="btn-secondary !py-2" onClick={() => setIndexOpen(true)}>
             <Search size={16} aria-hidden /> Find a recipe
           </button>
+          {/* The book's pages keep their numbers, so Favourites opens the index showing just the hearted recipes. */}
+          <button type="button" className="btn-ghost !py-2" onClick={() => setIndexOpen('favourites')}>
+            <Heart size={16} aria-hidden className="text-rose-deep" /> Favourites
+          </button>
           <button type="button" className="btn-ghost !py-2" onClick={() => turnTo(1)}>
             <ListOrdered size={16} aria-hidden /> Contents
           </button>
-          <Link to={OVERVIEW_PATH} className="btn-ghost ml-auto !py-2">
-            <LayoutGrid size={16} aria-hidden /> All pages at a glance
-          </Link>
+          <div className="w-full sm:ml-auto sm:w-auto">
+            <DiaryViewSwitch current="book" />
+          </div>
         </div>
 
         {/* Section tabs on phones and tablets */}
@@ -173,10 +184,7 @@ export function DiaryBook() {
             sections={book.sections}
             at={at}
             turn={turn}
-            onTurnDone={(t) => {
-              settle(t.to)
-              setTurn(null)
-            }}
+            onTurnDone={(t) => settle(t.to)}
             onTurnTo={turnTo}
             onPrev={canPrev ? prev : undefined}
             onNext={canNext ? next : undefined}
@@ -196,7 +204,10 @@ export function DiaryBook() {
           >
             <div
               key={at}
-              className={`shadow-[var(--shadow-page)] ${slide === 'next' ? 'animate-[slide-from-right_380ms_ease-out]' : slide === 'prev' ? 'animate-[slide-from-left_380ms_ease-out]' : ''}`}
+              className={`shadow-[var(--shadow-page)] ${
+                // Only the page being slid to animates, once it has arrived; the old one never replays the slide.
+                slide?.to !== at ? '' : slide.dir === 'next' ? 'animate-[slide-from-right_380ms_ease-out]' : 'animate-[slide-from-left_380ms_ease-out]'
+              }`}
             >
               <BookPageView page={book.pages[at]} side="single" onTurnTo={turnTo} />
             </div>
@@ -219,7 +230,8 @@ export function DiaryBook() {
       </div>
 
       <IndexDrawer
-        open={indexOpen}
+        open={indexOpen !== false}
+        favouritesFirst={indexOpen === 'favourites'}
         onClose={() => setIndexOpen(false)}
         pages={book.pages}
         onTurnTo={(i) => {

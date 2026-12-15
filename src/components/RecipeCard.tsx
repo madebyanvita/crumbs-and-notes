@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { Recipe } from '../types/recipe'
 import { formatMinutes, totalTime } from '../lib/time'
 import { sectionTone } from '../lib/sections'
@@ -23,6 +23,7 @@ type Props = {
  * Every card has the same category line, title, facts, heart and link.
  */
 export function RecipeCard({ recipe, categoryName, index, pageNumber }: Props) {
+  const location = useLocation()
   const layout = composition(recipe)
   const tone = sectionTone(recipe.categoryId)
   const flip = index % 2 === 1
@@ -130,6 +131,7 @@ export function RecipeCard({ recipe, categoryName, index, pageNumber }: Props) {
       )}
       <Link
         to={`/recipe/${recipe.id}`}
+        state={{ from: `${location.pathname}${location.search}` }}
         aria-label={label}
         className={`page @container block h-full rounded-[3px] transition-shadow duration-300 group-hover:shadow-[var(--shadow-lifted)] ${layout === 'note' ? 'page-cream ruled-faint' : ''}`}
         style={layout === 'note' ? { borderTop: `4px solid ${tone.edge}` } : undefined}
