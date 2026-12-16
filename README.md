@@ -18,7 +18,8 @@ This is a personal portfolio project, built in phases.
 | Share links: anyone with the link can preview a recipe and save their own copy, with no account | ✅ Live |
 | Shopping list: add a recipe's ingredients for the servings shown, matching amounts combined, grouped by aisle or recipe, tick off, edit, remove, send | ✅ Basic |
 | Six illustrative sample recipes, reset to samples | ✅ Live |
-| Import from websites, photos and handwritten notes | Phase 2 |
+| Add from a handwritten page: a photo is read by Claude, every hard-to-read amount, word or step is marked for you to check beside the original, nothing is saved until you approve, and the original photo is kept with the recipe | ✅ Phase 2, milestone 2 |
+| Import from pasted text, websites and screenshots; create with AI | Phase 2 (next milestones) |
 | Kitchen Companion: find recipes, suggest dishes from what you have, substitutions, meal plans | Phase 3 (placeholder page) |
 | Accounts, syncing, recipes shared publicly by friends and family | Later (not planned for the MVP) |
 
@@ -85,12 +86,24 @@ src/
   components/            Layout/nav, recipe cards, illustrations, dialogs, toasts
   pages/                 Cover, DiaryBook (the book), Library (pages & list views), Recipe, Editor, Add,
                          ShoppingList, SharedRecipe, Settings
-api/                     Vercel serverless functions (from Phase 2)
+api/                     Vercel Functions: thin entry points (POST /api/extract-recipe)
+server/                  Server-only code: model config, prompt, passcode + rate limits, shared response schema
+scripts/                 eval-handwriting.mjs: compare models on your own photos (results in git-ignored eval/)
 ```
 
 ## Environment variables
 
-Phase 1 needs none. From Phase 2, AI requests run server-side and need `ANTHROPIC_API_KEY`, set in **Vercel → Project → Settings → Environment Variables** and in a local `.env` (git-ignored). See `.env.example`. Keys are never sent to the browser.
+All are server-only (never `VITE_`-prefixed, never sent to the browser). See `.env.example`.
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Vercel + local `.env` | Reads recipe photos |
+| `AI_PASSCODE` | Vercel (required), local (optional) | Visitors must enter it to use AI features; checked on the server |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel (required) | Persistent rate limits. Added by Vercel → Storage / Marketplace → **Upstash for Redis** (free tier) |
+| `EXTRACT_MODEL` | optional | `claude-sonnet-5-5` (default) or `claude-opus-5-5` |
+| `AI_LIMIT_PER_HOUR`, `AI_LIMIT_PER_DAY`, `AI_LIMIT_GLOBAL_PER_DAY` | optional | Usage limits (defaults 8, 25, 60) |
+
+On Vercel the photo reader refuses to run ("not set up yet") unless the key, the passcode and the Upstash store are all present, so it can never run without limits. On localhost, limits fall back to memory and the passcode is skipped if `AI_PASSCODE` is blank. `npm run dev` serves `/api/*` itself, so no Vercel CLI is needed.
 
 ## Design: the romantic botanical diary
 

@@ -37,6 +37,7 @@ export function attribution(recipe: Recipe): Attribution {
   if (recipe.createdBy === 'sample') return { text: 'A sample page, included with the diary', href: null }
   if (recipe.createdBy === 'shared') return { text: recipe.sharedFrom?.by ? `Shared with you by ${recipe.sharedFrom.by}` : 'Shared with you', href: null }
   if (recipe.createdBy === 'ai') return { text: 'Drafted with AI help', href: null }
+  if (recipe.importMethod === 'image' && recipe.originalImage) return { text: 'Transcribed from a photo of the original page', href: null }
   const kept = new Date(recipe.createdAt)
   return { text: Number.isNaN(kept.getTime()) ? 'Kept in this diary' : `Kept since ${kept.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`, href: null }
 }

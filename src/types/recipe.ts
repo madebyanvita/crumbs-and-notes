@@ -82,6 +82,13 @@ export const RecipeSchema = z.object({
    * chose to add their name) and when. The copy is independent of the original.
    */
   sharedFrom: z.object({ by: z.string().nullable(), at: z.string() }).nullable().optional(),
+  /** When a recipe was read from a photo (or, later, text or a link). */
+  importedAt: z.string().nullable().optional(),
+  /**
+   * Things the reader should know about an import, kept with the recipe:
+   * readings that were saved without being checked, notes about the page.
+   */
+  importNotes: z.array(z.string().max(500)).max(40).optional(),
 })
 export type Recipe = z.infer<typeof RecipeSchema>
 

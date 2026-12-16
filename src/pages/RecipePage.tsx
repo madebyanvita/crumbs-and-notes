@@ -21,6 +21,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmptyState } from '../components/EmptyState'
 import { useToast } from '../components/Toast'
 import { Botanical } from '../components/art/Botanical'
+import { OriginalPageKeepsake } from '../components/OriginalPageKeepsake'
 import type { Recipe } from '../types/recipe'
 
 export function RecipePage() {
@@ -241,6 +242,7 @@ function RecipeSpread({ recipe, pageNumber }: { recipe: Recipe; pageNumber: numb
             </div>
             <Botanical name={tone.emblem} className="pointer-events-none absolute -top-9 -right-3 z-10 h-20 w-auto rotate-12" />
           </section>
+          {recipe.originalImage && <OriginalPageKeepsake recipe={recipe} />}
           <PageNumber n={pageNumber} side="left" />
         </section>
 
