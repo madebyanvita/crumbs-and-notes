@@ -8,6 +8,7 @@ import { DiaryBook } from './pages/DiaryBook'
 import { RecipePage } from './pages/RecipePage'
 import { RecipeEditor } from './pages/RecipeEditor'
 import { AddRecipe } from './pages/AddRecipe'
+import { PhotoImport } from './pages/PhotoImport'
 import { ComingSoon } from './pages/ComingSoon'
 import { Settings } from './pages/Settings'
 import { ShoppingList } from './pages/ShoppingList'
@@ -26,6 +27,7 @@ const router = createBrowserRouter([
       { path: '/favourites', element: <Navigate to="/diary/pages?favourites=1" replace /> },
       { path: '/categories', element: <Navigate to={{ pathname: '/settings', hash: '#categories' }} replace /> },
       { path: '/add', element: <AddRecipe /> },
+      { path: '/add/photo', element: <PhotoImport /> },
       { path: '/recipe/new', element: <RecipeEditor /> },
       { path: '/recipe/:id', element: <RecipePage /> },
       { path: '/recipe/:id/edit', element: <RecipeEditor /> },

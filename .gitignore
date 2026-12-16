@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Real recipe photos and model outputs used to evaluate extraction (personal; never commit)
+eval/

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Camera, ClipboardPaste, PenLine, Sparkles, type LucideIcon } from 'lucide-react'
+import { Camera, ClipboardPaste, NotebookPen, PenLine, type LucideIcon } from 'lucide-react'
 import { PageHeading } from '../components/PageHeading'
 import { Botanical } from '../components/art/Botanical'
 
@@ -8,12 +8,12 @@ type Path = { title: string; body: string; icon: LucideIcon; to?: string }
 const PATHS: Path[] = [
   { title: 'Write it down', body: 'Type a recipe in yourself: a family favourite, something from memory, or last night’s experiment.', icon: PenLine, to: '/recipe/new' },
   { title: 'Paste text or a link', body: 'Paste a recipe or a web address and get a tidy draft to check before it’s saved.', icon: ClipboardPaste },
-  { title: 'From a photo or screenshot', body: 'Upload a handwritten card, cookbook page or Instagram screenshot. The original image is kept with the recipe.', icon: Camera },
-  { title: 'Create with AI', body: 'Describe a dish and review a clearly labelled AI draft before anything is saved.', icon: Sparkles },
+  { title: 'From a handwritten page', body: 'Photograph a recipe card or notebook page. You check everything that was read before it’s saved, and the photo is kept with the recipe.', icon: Camera, to: '/add/photo' },
+  { title: 'Create with AI', body: 'Describe a dish and review a clearly labelled AI draft before anything is saved.', icon: NotebookPen },
 ]
 
 export function AddRecipe() {
-  const [live, ...later] = PATHS
+  const [live, photo, ...later] = PATHS
   return (
     <div>
       <PageHeading annotation="a new page for the diary" title="Add a recipe">
@@ -38,16 +38,26 @@ export function AddRecipe() {
         </Link>
 
         <div>
-          <p className="handwritten -rotate-1 text-xl text-rose-deep">coming in Phase 2</p>
+          <Link to={photo.to!} className="vellum group flex gap-4 rounded-md px-5 py-4 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lifted)]">
+            <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full border border-moss/40 bg-moss-light text-moss">
+              <photo.icon size={18} strokeWidth={1.6} aria-hidden />
+            </span>
+            <span>
+              <span className="eyebrow">New</span>
+              <span className="mt-1 block font-serif text-[1.45rem] leading-tight font-medium text-ink">{photo.title}</span>
+              <span className="mt-1 block text-sm leading-relaxed text-ink-soft">{photo.body}</span>
+            </span>
+          </Link>
+          <p className="handwritten mt-8 -rotate-1 text-xl text-rose-deep">coming soon</p>
           <ul className="mt-3 space-y-4">
             {later.map((path, i) => (
-              <li key={path.title} className="vellum flex gap-4 rounded-md px-5 py-4" style={{ rotate: `${[0.4, -0.3, 0.2][i]}deg` }} aria-disabled="true">
+              <li key={path.title} className="vellum flex gap-4 rounded-md px-5 py-4" style={{ rotate: `${[0.4, -0.3][i] ?? 0}deg` }} aria-disabled="true">
                 <span className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/20 text-ink-soft">
                   <path.icon size={18} strokeWidth={1.6} aria-hidden />
                 </span>
                 <span>
                   <span className="block font-serif text-[1.45rem] leading-tight font-medium text-ink">
-                    {path.title} <span className="sr-only">(coming in Phase 2)</span>
+                    {path.title} <span className="sr-only">(coming soon)</span>
                   </span>
                   <span className="mt-1 block text-sm leading-relaxed text-ink-soft">{path.body}</span>
                 </span>
